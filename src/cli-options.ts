@@ -1,22 +1,14 @@
-import { parseArgs, type ParseArgsOptionsConfig } from 'node:util';
 import type { ChapterMetadata } from './bible/types.js';
 
-const options = {
-  url: { type: 'string' },
-  translation: { type: 'string' },
-  'translation-name': { type: 'string' },
-  book: { type: 'string' },
-  'book-name': { type: 'string' },
-  'book-order': { type: 'string' },
-  output: { type: 'string' },
-  help: { type: 'boolean', short: 'h' },
-} as const satisfies ParseArgsOptionsConfig;
-
-export const CLI_USAGE = `Usage:
-  npm run crawl -- --url <chapter-url> --translation <id> --translation-name <name> \\
-    --book <id> --book-name <name> --book-order <number> [--output <directory>]
-
-The chapter number is read from the final URL path segment. Output defaults to ./data.`;
+export interface RawChapterCliOptions {
+  url?: string;
+  translation?: string;
+  translationName?: string;
+  book?: string;
+  bookName?: string;
+  bookOrder?: string | number;
+  output?: string;
+}
 
 export interface ChapterCliOptions {
   url: string;
@@ -24,46 +16,42 @@ export interface ChapterCliOptions {
   outputDirectory: string;
 }
 
-export type ParsedChapterOptions = ChapterCliOptions | { help: true };
-
-function requiredOption(value: string | undefined, name: string): string {
-  if (typeof value !== 'string' || value.trim() === '') {
-    throw new TypeError(`Missing required option --${name}.`);
+export function positiveInteger(value: string): number {
+  const parsed = Number(value);
+  if (!Number.isInteger(parsed) || parsed < 1) {
+    throw new TypeError('Book order must be a positive integer.');
   }
-
-  return value;
+  return parsed;
 }
 
-export function parseChapterOptions(args: string[]): ParsedChapterOptions {
-  const { values, positionals } = parseArgs({ args, options, strict: true });
+function required(value: string | undefined, name: string): string {
+  if (!value?.trim()) throw new TypeError(`Missing required value: ${name}.`);
+  return value.trim();
+}
 
-  if (positionals.length > 0) {
-    throw new TypeError('Positional arguments are not supported; use the named options.');
+export function normalizeChapterOptions(raw: RawChapterCliOptions): ChapterCliOptions {
+  const url = required(raw.url, 'chapter URL');
+  const translationId = required(raw.translation, 'translation ID');
+  const translationName = required(raw.translationName, 'translation name');
+  const bookId = required(raw.book, 'book ID');
+  const bookName = required(raw.bookName, 'book name');
+  const bookOrder = typeof raw.bookOrder === 'number'
+    ? positiveInteger(String(raw.bookOrder))
+    : positiveInteger(required(raw.bookOrder, 'book order'));
+
+  let chapterUrl: URL;
+  try {
+    chapterUrl = new URL(url);
+  } catch {
+    throw new TypeError('The chapter URL must be a valid HTTP or HTTPS URL.');
   }
-
-  if (values.help) return { help: true };
-
-  const url = requiredOption(values.url, 'url');
-  const translationId = requiredOption(values.translation, 'translation');
-  const translationName = requiredOption(values['translation-name'], 'translation-name');
-  const bookId = requiredOption(values.book, 'book');
-  const bookName = requiredOption(values['book-name'], 'book-name');
-  const bookOrderInput = requiredOption(values['book-order'], 'book-order');
-
-  const chapterUrl = new URL(url);
   if (!['http:', 'https:'].includes(chapterUrl.protocol)) {
     throw new TypeError('The chapter URL must use HTTP or HTTPS.');
   }
 
   const chapter = Number(chapterUrl.pathname.split('/').filter(Boolean).at(-1));
-  const bookOrder = Number(bookOrderInput);
-
   if (!Number.isInteger(chapter) || chapter < 1) {
     throw new TypeError('The chapter URL must end with a positive chapter number.');
-  }
-
-  if (!Number.isInteger(bookOrder) || bookOrder < 1) {
-    throw new TypeError('--book-order must be a positive integer.');
   }
 
   return {
@@ -73,6 +61,6 @@ export function parseChapterOptions(args: string[]): ParsedChapterOptions {
       book: { id: bookId, name: bookName, order: bookOrder },
       chapter,
     },
-    outputDirectory: values.output ?? 'data',
+    outputDirectory: raw.output?.trim() || 'data',
   };
 }
