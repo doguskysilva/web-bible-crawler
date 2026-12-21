@@ -1,0 +1,27 @@
+# Agent guidance
+
+## Project conventions
+
+- This is an ESM TypeScript project. Keep source files in `src/` and use `.js` extensions in relative imports so compiled Node.js output resolves correctly.
+- Keep the Bible fetching, HTML extraction, and JSON writing logic in `src/bible/`. Keep command-line parsing and prompts in `src/cli.ts` and input normalization in `src/cli-options.ts`.
+- Preserve the versioned JSON contract in `src/bible/types.ts` unless a change explicitly requires a data format migration.
+- Keep generated output (`dist/`, `data/`) and installed dependencies (`node_modules/`) out of source changes.
+
+## Tests and validation
+
+- Follow TDD for behavior changes: add or update focused Vitest coverage before implementing the behavior.
+- Unit tests must not require network access. Mock `fetch` for HTTP behavior and use temporary directories for filesystem behavior.
+- Add integration coverage when a change affects the flow across fetch, extraction, and persistence; avoid duplicating unit assertions.
+- Before completing a code change, run `npm run typecheck`, `npm test`, and `npm run build` when the environment permits.
+- Do not update snapshots or fixtures to hide a regression; explain and test the behavior change instead.
+
+## CLI behavior
+
+- Preserve explicit options for automation and the interactive Clack flow for terminal use.
+- Keep validation shared between interactive and scripted input through `normalizeChapterOptions`.
+- Use `--no-interactive` in automated command examples where prompting could otherwise be relevant.
+
+## Pull requests
+
+- Target `main` and keep each pull request focused on one modernization step.
+- Describe user-visible changes and list the checks that were run.
