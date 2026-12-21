@@ -1,17 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { parseChapterOptions } from '../../src/cli-options.js';
+import { normalizeChapterOptions, positiveInteger } from '../../src/cli-options.js';
 
-describe('parseChapterOptions', () => {
-  it('builds chapter metadata from the URL and named options', () => {
-    expect(parseChapterOptions([
-      '--url', 'https://www.bibliaonline.com.br/acf/lv/1',
-      '--translation', 'acf',
-      '--translation-name', 'Almeida Corrigida Fiel',
-      '--book', 'leviticus',
-      '--book-name', 'Levítico',
-      '--book-order', '3',
-    ])).toEqual({
-      url: 'https://www.bibliaonline.com.br/acf/lv/1',
+const complete = {
+  url: 'https://www.bibliaonline.com.br/acf/lv/1',
+  translation: 'acf',
+  translationName: 'Almeida Corrigida Fiel',
+  book: 'leviticus',
+  bookName: 'Levítico',
+  bookOrder: '3',
+};
+
+describe('normalizeChapterOptions', () => {
+  it('builds metadata and defaults output', () => {
+    expect(normalizeChapterOptions(complete)).toEqual({
+      url: complete.url,
       metadata: {
         translation: { id: 'acf', name: 'Almeida Corrigida Fiel' },
         book: { id: 'leviticus', name: 'Levítico', order: 3 },
@@ -21,28 +23,16 @@ describe('parseChapterOptions', () => {
     });
   });
 
-  it('rejects URLs without a numeric chapter at the end', () => {
-    expect(() => parseChapterOptions([
-      '--url', 'https://www.bibliaonline.com.br/acf/lv',
-      '--translation', 'acf',
-      '--translation-name', 'Almeida Corrigida Fiel',
-      '--book', 'leviticus',
-      '--book-name', 'Levítico',
-      '--book-order', '3',
-    ])).toThrow('must end with a positive chapter number');
+  it('rejects unsupported URL protocols and malformed chapter paths', () => {
+    expect(() => normalizeChapterOptions({ ...complete, url: 'file:///tmp/1' }))
+      .toThrow('must use HTTP or HTTPS');
+    expect(() => normalizeChapterOptions({ ...complete, url: 'https://example.org/book' }))
+      .toThrow('must end with a positive chapter number');
   });
 
-  it('rejects missing required metadata and invalid book order', () => {
-    const args = [
-      '--url', 'https://www.bibliaonline.com.br/acf/lv/1',
-      '--translation', 'acf',
-      '--translation-name', 'Almeida Corrigida Fiel',
-      '--book', 'leviticus',
-      '--book-name', 'Levítico',
-      '--book-order', '0',
-    ];
-
-    expect(() => parseChapterOptions(args)).toThrow('--book-order must be a positive integer');
-    expect(() => parseChapterOptions(args.slice(0, -2))).toThrow('Missing required option --book-order');
+  it('requires all metadata and validates the book order', () => {
+    expect(() => normalizeChapterOptions({ ...complete, bookOrder: undefined }))
+      .toThrow('Missing required value: book order');
+    expect(() => positiveInteger('1.5')).toThrow('positive integer');
   });
 });

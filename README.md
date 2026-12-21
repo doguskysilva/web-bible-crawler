@@ -15,10 +15,17 @@ npm ci
 
 ## Buscar um capítulo
 
-O comando recebe a URL do capítulo e os metadados da tradução e do livro. O capítulo é identificado pelo último segmento numérico da URL.
+Com o terminal interativo, rode o comando sem opções para preencher os dados guiado por prompts:
+
+```bash
+npm run crawl -- crawl chapter
+```
+
+Para scripts e automação, passe os metadados como opções. O capítulo é identificado pelo último segmento numérico da URL.
 
 ```bash
 npm run crawl -- \
+  crawl chapter \
   --url https://www.bibliaonline.com.br/acf/lv/1 \
   --translation acf \
   --translation-name "Almeida Corrigida Fiel" \
@@ -27,7 +34,7 @@ npm run crawl -- \
   --book-order 3
 ```
 
-Por padrão, o resultado é salvo em `data/acf/leviticus/001.json`. Passe `--output <diretório>` para escolher outra pasta. Execute `npm run crawl -- --help` para ver as opções. O script compila o TypeScript para `dist/` antes de iniciar o comando.
+Por padrão, o resultado é salvo em `data/acf/leviticus/001.json`. Passe `--output <diretório>` para escolher outra pasta. Use `--no-interactive` para impedir prompts em scripts e ambientes automatizados. Execute `npm run crawl -- --help` ou `npm run crawl -- crawl --help` para ver as opções. O script compila o TypeScript para `dist/` antes de iniciar o comando.
 
 Uma execução coleta um capítulo. Os metadados são informados pelo chamador, então o crawler pode ser usado com outros livros e traduções sem uma tabela interna de catálogo.
 
@@ -66,13 +73,13 @@ src/
     fetch-chapter.ts    # faz a requisição HTTP
     save-chapter.ts     # grava o JSON por capítulo
     types.ts            # tipos do contrato JSON
-  cli-options.ts        # valida as opções do comando
-  cli.ts                # entrada de linha de comando
+  cli-options.ts        # valida e normaliza as opções do comando
+  cli.ts                # Commander, prompts Clack e entrada de linha de comando
 dist/                   # JavaScript compilado, gerado pelo build
 tests/
   fixtures/              # recorte reduzido do HTML real
   integration/           # fluxo com fetch simulado e arquivo temporário
-  unit/                  # extração, requisição e opções da CLI
+  unit/                  # extração, requisição, validação e CLI
 ```
 
 ## Testes
