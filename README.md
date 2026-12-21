@@ -1,33 +1,21 @@
 # Web Bible Crawler
 
-Crawler para extrair capítulos da Bíblia Online e exportá-los como JSON.
+Crawler de linha de comando para buscar um capítulo da Bíblia Online, extrair os versículos e salvá-los em JSON.
 
-## Desenvolvimento
+## Requisitos
 
-- Requer Node.js 20.18.1 ou superior.
-- Execute `npm test` para rodar os testes locais com Vitest.
+- Node.js 20.18.1 ou superior.
+- Acesso à internet para executar uma coleta.
 
-Os testes usam um fixture HTML reduzido, baseado na estrutura atual da página de capítulo. A suíte não depende de uma requisição ao site.
+## Instalação
 
-## Formato dos dados
-
-Cada arquivo representa um capítulo e segue este contrato:
-
-```json
-{
-  "schemaVersion": 1,
-  "translation": { "id": "acf", "name": "Almeida Corrigida Fiel" },
-  "book": { "id": "leviticus", "name": "Levítico", "order": 3 },
-  "chapter": 1,
-  "verses": [
-    { "number": 1, "text": "Texto do versículo" }
-  ]
-}
+```bash
+npm ci
 ```
 
-Identificadores são estáveis e usados em caminhos e integrações. Nomes são para exibição. Capítulo e números dos versículos são inteiros positivos.
-
 ## Buscar um capítulo
+
+O comando recebe a URL do capítulo e os metadados da tradução e do livro. O capítulo é identificado pelo último segmento numérico da URL.
 
 ```bash
 npm run crawl -- \
@@ -39,4 +27,64 @@ npm run crawl -- \
   --book-order 3
 ```
 
-O número do capítulo vem do último segmento da URL. O JSON é gravado em `data/<translation-id>/<book-id>/<chapter>.json`; use `--output <diretório>` para escolher outra pasta.
+Por padrão, o resultado é salvo em `data/acf/leviticus/001.json`. Passe `--output <diretório>` para escolher outra pasta. Execute `npm run crawl -- --help` para ver as opções.
+
+Uma execução coleta um capítulo. Os metadados são informados pelo chamador, então o crawler pode ser usado com outros livros e traduções sem uma tabela interna de catálogo.
+
+## Formato JSON
+
+Cada arquivo contém um capítulo e segue este contrato:
+
+```json
+{
+  "schemaVersion": 1,
+  "translation": {
+    "id": "acf",
+    "name": "Almeida Corrigida Fiel"
+  },
+  "book": {
+    "id": "leviticus",
+    "name": "Levítico",
+    "order": 3
+  },
+  "chapter": 1,
+  "verses": [
+    { "number": 1, "text": "Texto do versículo" }
+  ]
+}
+```
+
+IDs são identificadores estáveis usados no caminho do arquivo. Nomes são rótulos para exibição; capítulo, ordem do livro e números dos versículos são inteiros positivos.
+
+## Estrutura do projeto
+
+```text
+src/
+  bible/
+    crawl-chapter.mjs    # coordena busca, extração e gravação
+    extract-chapter.mjs  # converte o HTML em dados
+    fetch-chapter.mjs    # faz a requisição HTTP
+    save-chapter.mjs     # grava o JSON por capítulo
+  cli-options.mjs        # valida as opções do comando
+  cli.mjs                # entrada de linha de comando
+tests/
+  fixtures/              # recorte reduzido do HTML real
+  integration/           # fluxo com fetch simulado e arquivo temporário
+  unit/                  # extração, requisição e opções da CLI
+```
+
+## Testes
+
+```bash
+npm test
+```
+
+Os testes usam Vitest. A suíte unitária não acessa a internet; o teste de integração simula a resposta HTTP e verifica o JSON gravado em uma pasta temporária.
+
+O GitHub Actions executa `npm ci` e `npm test` em pull requests para `main` e em pushes para `main`.
+
+## Limitações
+
+- O HTML da Bíblia Online pode mudar e exigir atualização do extrator e do fixture.
+- O crawler coleta um capítulo por execução; para baixar um livro, o chamador precisa executar o comando para cada capítulo.
+- A pasta `data/` é gerada e ignorada pelo Git.
