@@ -1,4 +1,5 @@
-import { parseArgs } from 'node:util';
+import { parseArgs, type ParseArgsOptionsConfig } from 'node:util';
+import type { ChapterMetadata } from './bible/types.js';
 
 const options = {
   url: { type: 'string' },
@@ -9,7 +10,7 @@ const options = {
   'book-order': { type: 'string' },
   output: { type: 'string' },
   help: { type: 'boolean', short: 'h' },
-};
+} as const satisfies ParseArgsOptionsConfig;
 
 export const CLI_USAGE = `Usage:
   npm run crawl -- --url <chapter-url> --translation <id> --translation-name <name> \\
@@ -17,7 +18,23 @@ export const CLI_USAGE = `Usage:
 
 The chapter number is read from the final URL path segment. Output defaults to ./data.`;
 
-export function parseChapterOptions(args) {
+export interface ChapterCliOptions {
+  url: string;
+  metadata: ChapterMetadata;
+  outputDirectory: string;
+}
+
+export type ParsedChapterOptions = ChapterCliOptions | { help: true };
+
+function requiredOption(value: string | undefined, name: string): string {
+  if (typeof value !== 'string' || value.trim() === '') {
+    throw new TypeError(`Missing required option --${name}.`);
+  }
+
+  return value;
+}
+
+export function parseChapterOptions(args: string[]): ParsedChapterOptions {
   const { values, positionals } = parseArgs({ args, options, strict: true });
 
   if (positionals.length > 0) {
@@ -26,28 +43,20 @@ export function parseChapterOptions(args) {
 
   if (values.help) return { help: true };
 
-  const requiredOptions = [
-    ['url', values.url],
-    ['translation', values.translation],
-    ['translation-name', values['translation-name']],
-    ['book', values.book],
-    ['book-name', values['book-name']],
-    ['book-order', values['book-order']],
-  ];
+  const url = requiredOption(values.url, 'url');
+  const translationId = requiredOption(values.translation, 'translation');
+  const translationName = requiredOption(values['translation-name'], 'translation-name');
+  const bookId = requiredOption(values.book, 'book');
+  const bookName = requiredOption(values['book-name'], 'book-name');
+  const bookOrderInput = requiredOption(values['book-order'], 'book-order');
 
-  for (const [name, value] of requiredOptions) {
-    if (typeof value !== 'string' || value.trim() === '') {
-      throw new TypeError(`Missing required option --${name}.`);
-    }
-  }
-
-  const chapterUrl = new URL(values.url);
+  const chapterUrl = new URL(url);
   if (!['http:', 'https:'].includes(chapterUrl.protocol)) {
     throw new TypeError('The chapter URL must use HTTP or HTTPS.');
   }
 
   const chapter = Number(chapterUrl.pathname.split('/').filter(Boolean).at(-1));
-  const bookOrder = Number(values['book-order']);
+  const bookOrder = Number(bookOrderInput);
 
   if (!Number.isInteger(chapter) || chapter < 1) {
     throw new TypeError('The chapter URL must end with a positive chapter number.');
@@ -58,10 +67,10 @@ export function parseChapterOptions(args) {
   }
 
   return {
-    url: values.url,
+    url,
     metadata: {
-      translation: { id: values.translation, name: values['translation-name'] },
-      book: { id: values.book, name: values['book-name'], order: bookOrder },
+      translation: { id: translationId, name: translationName },
+      book: { id: bookId, name: bookName, order: bookOrder },
       chapter,
     },
     outputDirectory: values.output ?? 'data',

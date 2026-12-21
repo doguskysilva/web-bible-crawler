@@ -1,5 +1,6 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
+import type { ChapterData } from './types.js';
 
 const SAFE_ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
 
@@ -10,8 +11,15 @@ const SAFE_ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
  * @param {{ outputDirectory?: string }} options
  * @returns {Promise<string>} Absolute path to the saved JSON file.
  */
-export async function saveChapter(chapter, { outputDirectory = 'data' } = {}) {
-  const { translation, book, chapter: chapterNumber } = chapter ?? {};
+export interface SaveChapterOptions {
+  outputDirectory?: string;
+}
+
+export async function saveChapter(
+  chapter: ChapterData,
+  { outputDirectory = 'data' }: SaveChapterOptions = {},
+): Promise<string> {
+  const { translation, book, chapter: chapterNumber } = chapter;
 
   if (!SAFE_ID_PATTERN.test(translation?.id ?? '')) {
     throw new TypeError('Translation id must contain lowercase letters, numbers, and hyphens.');

@@ -4,7 +4,7 @@ Crawler de linha de comando para buscar um capítulo da Bíblia Online, extrair 
 
 ## Requisitos
 
-- Node.js 20.18.1 ou superior.
+- Node.js 22.12 ou superior.
 - Acesso à internet para executar uma coleta.
 
 ## Instalação
@@ -27,7 +27,7 @@ npm run crawl -- \
   --book-order 3
 ```
 
-Por padrão, o resultado é salvo em `data/acf/leviticus/001.json`. Passe `--output <diretório>` para escolher outra pasta. Execute `npm run crawl -- --help` para ver as opções.
+Por padrão, o resultado é salvo em `data/acf/leviticus/001.json`. Passe `--output <diretório>` para escolher outra pasta. Execute `npm run crawl -- --help` para ver as opções. O script compila o TypeScript para `dist/` antes de iniciar o comando.
 
 Uma execução coleta um capítulo. Os metadados são informados pelo chamador, então o crawler pode ser usado com outros livros e traduções sem uma tabela interna de catálogo.
 
@@ -61,12 +61,14 @@ IDs são identificadores estáveis usados no caminho do arquivo. Nomes são rót
 ```text
 src/
   bible/
-    crawl-chapter.mjs    # coordena busca, extração e gravação
-    extract-chapter.mjs  # converte o HTML em dados
-    fetch-chapter.mjs    # faz a requisição HTTP
-    save-chapter.mjs     # grava o JSON por capítulo
-  cli-options.mjs        # valida as opções do comando
-  cli.mjs                # entrada de linha de comando
+    crawl-chapter.ts    # coordena busca, extração e gravação
+    extract-chapter.ts  # converte o HTML em dados
+    fetch-chapter.ts    # faz a requisição HTTP
+    save-chapter.ts     # grava o JSON por capítulo
+    types.ts            # tipos do contrato JSON
+  cli-options.ts        # valida as opções do comando
+  cli.ts                # entrada de linha de comando
+dist/                   # JavaScript compilado, gerado pelo build
 tests/
   fixtures/              # recorte reduzido do HTML real
   integration/           # fluxo com fetch simulado e arquivo temporário
@@ -81,7 +83,12 @@ npm test
 
 Os testes usam Vitest. A suíte unitária não acessa a internet; o teste de integração simula a resposta HTTP e verifica o JSON gravado em uma pasta temporária.
 
-O GitHub Actions executa `npm ci` e `npm test` em pull requests para `main` e em pushes para `main`.
+```bash
+npm run typecheck
+npm run build
+```
+
+O GitHub Actions executa instalação limpa, typecheck, testes e build em pull requests para `main` e em pushes para `main`.
 
 ## Limitações
 

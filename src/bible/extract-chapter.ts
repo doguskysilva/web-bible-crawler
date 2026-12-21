@@ -1,4 +1,5 @@
 import { load } from 'cheerio';
+import type { ChapterData, ChapterMetadata } from './types.js';
 
 /**
  * Convert the Bible Online chapter markup into the project's chapter contract.
@@ -7,7 +8,7 @@ import { load } from 'cheerio';
  * @param {{ translation: { id: string, name: string }, book: { id: string, name: string, order: number }, chapter: number }} metadata
  * @returns {{ schemaVersion: number, translation: object, book: object, chapter: number, verses: Array<{ number: number, text: string }> }}
  */
-export function extractChapter(html, { translation, book, chapter }) {
+export function extractChapter(html: string, { translation, book, chapter }: ChapterMetadata): ChapterData {
   if (typeof html !== 'string' || html.trim() === '') {
     throw new TypeError('Chapter HTML must be a non-empty string.');
   }
