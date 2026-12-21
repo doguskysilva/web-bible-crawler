@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fetchChapter } from '../../src/bible/fetch-chapter.mjs';
+import { fetchChapter } from '../../src/bible/fetch-chapter.js';
 
 describe('fetchChapter', () => {
   it('returns HTML for a successful response', async () => {
@@ -33,5 +33,28 @@ describe('fetchChapter', () => {
 
     await expect(fetchChapter('https://www.bibliaonline.com.br/acf/lv/1', { fetchImpl }))
       .rejects.toThrow('empty HTML');
+  });
+
+  it('forwards an AbortSignal so callers can cancel the request', async () => {
+    const controller = new AbortController();
+    const fetchImpl = vi.fn().mockResolvedValue(new Response('<html>Chapter</html>', { status: 200 }));
+
+    await fetchChapter('https://www.bibliaonline.com.br/acf/lv/1', {
+      fetchImpl,
+      signal: controller.signal,
+    });
+
+    expect(fetchImpl).toHaveBeenCalledWith('https://www.bibliaonline.com.br/acf/lv/1', {
+      headers: { accept: 'text/html' },
+      signal: controller.signal,
+    });
+  });
+
+  it('rejects non-HTTP URL schemes before making a request', async () => {
+    const fetchImpl = vi.fn();
+
+    await expect(fetchChapter('file:///tmp/chapter.html', { fetchImpl }))
+      .rejects.toThrow('HTTP or HTTPS URL');
+    expect(fetchImpl).not.toHaveBeenCalled();
   });
 });

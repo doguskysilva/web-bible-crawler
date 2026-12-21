@@ -1,11 +1,13 @@
+#!/usr/bin/env node
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { crawlChapter } from './bible/crawl-chapter.mjs';
-import { CLI_USAGE, parseChapterOptions } from './cli-options.mjs';
+import { crawlChapter } from './bible/crawl-chapter.js';
+import { CLI_USAGE, parseChapterOptions } from './cli-options.js';
+import type { CrawlChapterResult } from './bible/crawl-chapter.js';
 
-export async function main(args = process.argv.slice(2)) {
+export async function main(args = process.argv.slice(2)): Promise<CrawlChapterResult | undefined> {
   const options = parseChapterOptions(args);
-  if (options.help) {
+  if ('help' in options) {
     console.log(CLI_USAGE);
     return;
   }

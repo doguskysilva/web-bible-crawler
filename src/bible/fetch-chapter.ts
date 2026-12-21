@@ -1,5 +1,5 @@
 export class ChapterFetchError extends Error {
-  constructor(message, options) {
+  constructor(message: string, options?: ErrorOptions) {
     super(message, options);
     this.name = 'ChapterFetchError';
   }
@@ -12,7 +12,15 @@ export class ChapterFetchError extends Error {
  * @param {{ fetchImpl?: typeof fetch, signal?: AbortSignal }} options
  * @returns {Promise<string>} The non-empty chapter HTML.
  */
-export async function fetchChapter(url, { fetchImpl = globalThis.fetch, signal } = {}) {
+export interface FetchChapterOptions {
+  fetchImpl?: typeof fetch;
+  signal?: AbortSignal;
+}
+
+export async function fetchChapter(
+  url: string | URL,
+  { fetchImpl = globalThis.fetch, signal }: FetchChapterOptions = {},
+): Promise<string> {
   let parsedUrl;
 
   try {
@@ -29,7 +37,7 @@ export async function fetchChapter(url, { fetchImpl = globalThis.fetch, signal }
     throw new TypeError('A fetch implementation is required.');
   }
 
-  const requestOptions = { headers: { accept: 'text/html' } };
+  const requestOptions: RequestInit = { headers: { accept: 'text/html' } };
   if (signal) requestOptions.signal = signal;
 
   let response;

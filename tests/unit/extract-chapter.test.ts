@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { extractChapter } from '../../src/bible/extract-chapter.mjs';
+import { extractChapter } from '../../src/bible/extract-chapter.js';
 
 const html = readFileSync(new URL('../fixtures/leviticus-1.html', import.meta.url), 'utf8');
 const metadata = {
@@ -33,5 +33,12 @@ describe('extractChapter', () => {
   it('rejects invalid chapter numbers', () => {
     expect(() => extractChapter(html, { ...metadata, chapter: 0 }))
       .toThrow('positive integer');
+  });
+
+  it('rejects verse markers with invalid numbers or empty text', () => {
+    const malformedHtml = '<article><div data-fragment-id="acf:Lev.1"><p><span data-vn>NaN</span></p></div></article>';
+
+    expect(() => extractChapter(malformedHtml, metadata))
+      .toThrow('invalid numbered verse');
   });
 });
