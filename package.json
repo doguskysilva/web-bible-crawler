@@ -4,7 +4,8 @@
   "description": "A Bible chapter crawler and data exporter",
   "main": "server.js",
   "scripts": {
-    "test": "vitest run"
+    "test": "vitest run",
+    "crawl": "node src/cli.mjs"
   },
   "author": "Douglas Silva",
   "license": "ISC",

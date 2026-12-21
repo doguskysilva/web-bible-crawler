@@ -26,3 +26,17 @@ Cada arquivo representa um capítulo e segue este contrato:
 ```
 
 Identificadores são estáveis e usados em caminhos e integrações. Nomes são para exibição. Capítulo e números dos versículos são inteiros positivos.
+
+## Buscar um capítulo
+
+```bash
+npm run crawl -- \
+  --url https://www.bibliaonline.com.br/acf/lv/1 \
+  --translation acf \
+  --translation-name "Almeida Corrigida Fiel" \
+  --book leviticus \
+  --book-name "Levítico" \
+  --book-order 3
+```
+
+O número do capítulo vem do último segmento da URL. O JSON é gravado em `data/<translation-id>/<book-id>/<chapter>.json`; use `--output <diretório>` para escolher outra pasta.
