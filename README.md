@@ -1,27 +1,29 @@
 # Web Bible Crawler
 
-Crawler de linha de comando para buscar um capítulo da Bíblia Online, extrair os versículos e salvá-los em JSON.
+A command-line tool that fetches one chapter from Bíblia Online, extracts its verses, and saves them as JSON.
 
-## Requisitos
+The original legacy code is preserved in the [`archive/codex-vetus`](https://github.com/doguskysilva/web-bible-crawler/tree/archive/codex-vetus) branch. The current `main` branch contains the modernized TypeScript project.
 
-- Node.js 22.12 ou superior.
-- Acesso à internet para executar uma coleta.
+## Requirements
 
-## Instalação
+- Node.js 22.12 or newer.
+- Internet access to fetch a chapter.
+
+## Install
 
 ```bash
 npm ci
 ```
 
-## Buscar um capítulo
+## Fetch a chapter
 
-Com o terminal interativo, rode o comando sem opções para preencher os dados guiado por prompts:
+In an interactive terminal, run the command without options and follow the prompts:
 
 ```bash
 npm run crawl -- crawl chapter
 ```
 
-Para scripts e automação, passe os metadados como opções. O capítulo é identificado pelo último segmento numérico da URL.
+For scripts and automation, provide the chapter URL and translation and book metadata as options. The chapter number is read from the final numeric segment of the URL.
 
 ```bash
 npm run crawl -- \
@@ -30,17 +32,17 @@ npm run crawl -- \
   --translation acf \
   --translation-name "Almeida Corrigida Fiel" \
   --book leviticus \
-  --book-name "Levítico" \
+  --book-name "Leviticus" \
   --book-order 3
 ```
 
-Por padrão, o resultado é salvo em `data/acf/leviticus/001.json`. Passe `--output <diretório>` para escolher outra pasta. Use `--no-interactive` para impedir prompts em scripts e ambientes automatizados. Execute `npm run crawl -- --help` ou `npm run crawl -- crawl --help` para ver as opções. O script compila o TypeScript para `dist/` antes de iniciar o comando.
+By default, the result is saved to `data/acf/leviticus/001.json`. Use `--output <directory>` to choose another destination. Use `--no-interactive` to prevent prompts in scripts and automated environments. Run `npm run crawl -- --help` or `npm run crawl -- crawl --help` to see the available options. The npm script compiles TypeScript to `dist/` before starting the CLI.
 
-Uma execução coleta um capítulo. Os metadados são informados pelo chamador, então o crawler pode ser usado com outros livros e traduções sem uma tabela interna de catálogo.
+Each run fetches one chapter. The caller supplies the metadata, so the crawler can be used with other books and translations without a built-in catalog.
 
-## Formato JSON
+## JSON format
 
-Cada arquivo contém um capítulo e segue este contrato:
+Each file contains one chapter and follows this schema:
 
 ```json
 {
@@ -51,54 +53,51 @@ Cada arquivo contém um capítulo e segue este contrato:
   },
   "book": {
     "id": "leviticus",
-    "name": "Levítico",
+    "name": "Leviticus",
     "order": 3
   },
   "chapter": 1,
   "verses": [
-    { "number": 1, "text": "Texto do versículo" }
+    { "number": 1, "text": "Verse text" }
   ]
 }
 ```
 
-IDs são identificadores estáveis usados no caminho do arquivo. Nomes são rótulos para exibição; capítulo, ordem do livro e números dos versículos são inteiros positivos.
+IDs are stable identifiers used in the output path. Names are display labels. The chapter number, book order, and verse numbers are positive integers.
 
-## Estrutura do projeto
+## Project structure
 
 ```text
 src/
   bible/
-    crawl-chapter.ts    # coordena busca, extração e gravação
-    extract-chapter.ts  # converte o HTML em dados
-    fetch-chapter.ts    # faz a requisição HTTP
-    save-chapter.ts     # grava o JSON por capítulo
-    types.ts            # tipos do contrato JSON
-  cli-options.ts        # valida e normaliza as opções do comando
-  cli.ts                # Commander, prompts Clack e entrada de linha de comando
-dist/                   # JavaScript compilado, gerado pelo build
+    crawl-chapter.ts    # coordinates fetching, extraction, and writing
+    extract-chapter.ts  # converts HTML into chapter data
+    fetch-chapter.ts    # performs the HTTP request
+    save-chapter.ts     # writes chapter JSON files
+    types.ts            # JSON data contract
+  cli-options.ts        # validates and normalizes CLI options
+  cli.ts                # Commander, Clack prompts, and CLI entry point
+dist/                   # generated JavaScript output
 tests/
-  fixtures/              # recorte reduzido do HTML real
-  integration/           # fluxo com fetch simulado e arquivo temporário
-  unit/                  # extração, requisição, validação e CLI
+  fixtures/              # reduced sample of real page HTML
+  integration/           # mocked fetch and temporary output directory
+  unit/                  # extraction, requests, validation, and CLI tests
 ```
 
-## Testes
+## Tests and checks
 
 ```bash
 npm test
-```
-
-Os testes usam Vitest. A suíte unitária não acessa a internet; o teste de integração simula a resposta HTTP e verifica o JSON gravado em uma pasta temporária.
-
-```bash
 npm run typecheck
 npm run build
 ```
 
-O GitHub Actions executa instalação limpa, typecheck, testes e build em pull requests para `main` e em pushes para `main`.
+Tests use Vitest. Unit tests do not access the internet. The integration test mocks the HTTP response and checks the JSON written to a temporary directory.
 
-## Limitações
+GitHub Actions runs a clean install, typecheck, tests, and build for pull requests targeting `main` and pushes to `main`.
 
-- O HTML da Bíblia Online pode mudar e exigir atualização do extrator e do fixture.
-- O crawler coleta um capítulo por execução; para baixar um livro, o chamador precisa executar o comando para cada capítulo.
-- A pasta `data/` é gerada e ignorada pelo Git.
+## Limitations
+
+- Bíblia Online may change its HTML, which can require updates to the extractor and fixture.
+- The crawler fetches one chapter per run. To fetch a whole book, invoke it once per chapter.
+- The generated `data/` directory is ignored by Git.
