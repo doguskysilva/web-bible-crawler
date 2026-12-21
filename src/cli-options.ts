@@ -1,4 +1,4 @@
-import type { ChapterMetadata } from './bible/types.js';
+import type { ChapterMetadata } from './core/models/chapter.ts';
 
 export interface RawChapterCliOptions {
   url?: string;
@@ -8,12 +8,16 @@ export interface RawChapterCliOptions {
   bookName?: string;
   bookOrder?: string | number;
   output?: string;
+  storage?: string;
+  database?: string;
 }
 
 export interface ChapterCliOptions {
   url: string;
   metadata: ChapterMetadata;
   outputDirectory: string;
+  databasePath: string;
+  storage: 'file' | 'sqlite';
 }
 
 export function positiveInteger(value: string): number {
@@ -38,6 +42,10 @@ export function normalizeChapterOptions(raw: RawChapterCliOptions): ChapterCliOp
   const bookOrder = typeof raw.bookOrder === 'number'
     ? positiveInteger(String(raw.bookOrder))
     : positiveInteger(required(raw.bookOrder, 'book order'));
+  const storage = raw.storage ?? 'file';
+  if (storage !== 'file' && storage !== 'sqlite') {
+    throw new TypeError('Storage must be either "file" or "sqlite".');
+  }
 
   let chapterUrl: URL;
   try {
@@ -62,5 +70,7 @@ export function normalizeChapterOptions(raw: RawChapterCliOptions): ChapterCliOp
       chapter,
     },
     outputDirectory: raw.output?.trim() || 'data',
+    databasePath: raw.database?.trim() || 'data/bible.sqlite',
+    storage,
   };
 }

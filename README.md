@@ -6,7 +6,7 @@ The original legacy code is preserved in the [`archive/codex-vetus`](https://git
 
 ## Requirements
 
-- Node.js 22.12 or newer.
+- Node.js 22.13 or newer (the project uses Node's built-in SQLite module).
 - Internet access to fetch a chapter.
 
 ## Install
@@ -23,7 +23,7 @@ In an interactive terminal, run the command without options and follow the promp
 npm run crawl -- crawl chapter
 ```
 
-For scripts and automation, provide the chapter URL and translation and book metadata as options. The chapter number is read from the final numeric segment of the URL.
+For scripts and automation, provide the chapter URL and translation and book metadata as options. The chapter number is read from the final numeric segment of the URL. File storage is the default.
 
 ```bash
 npm run crawl -- \
@@ -33,10 +33,13 @@ npm run crawl -- \
   --translation-name "Almeida Corrigida Fiel" \
   --book leviticus \
   --book-name "Leviticus" \
-  --book-order 3
+  --book-order 3 \
+  --storage file
 ```
 
-By default, the result is saved to `data/acf/leviticus/001.json`. Use `--output <directory>` to choose another destination. Use `--no-interactive` to prevent prompts in scripts and automated environments. Run `npm run crawl -- --help` or `npm run crawl -- crawl --help` to see the available options. The npm script compiles TypeScript to `dist/` before starting the CLI.
+By default, the result is saved to `data/acf/leviticus/001.json`. Use `--output <directory>` to choose another file destination. To store it in SQLite, pass `--storage sqlite`; the default database is `data/bible.sqlite`. Use `--database <file>` to choose another SQLite database. In an interactive terminal, the CLI asks which storage backend to use. Use `--no-interactive` to prevent prompts in scripts and automated environments. Run `npm run crawl -- --help` or `npm run crawl -- crawl --help` to see the available options. The npm script compiles TypeScript to `dist/` before starting the CLI.
+
+The SQLite adapter stores chapter metadata in `chapters` and verse text in `verses`. Re-running a collection updates that chapter and replaces its verses in one transaction.
 
 Each run fetches one chapter. The caller supplies the metadata, so the crawler can be used with other books and translations without a built-in catalog.
 
@@ -69,12 +72,13 @@ IDs are stable identifiers used in the output path. Names are display labels. Th
 
 ```text
 src/
-  bible/
-    crawl-chapter.ts    # coordinates fetching, extraction, and writing
-    extract-chapter.ts  # converts HTML into chapter data
-    fetch-chapter.ts    # performs the HTTP request
-    save-chapter.ts     # writes chapter JSON files
-    types.ts            # JSON data contract
+  core/
+    models/             # storage-independent chapter data and validation
+    ports/              # chapter source and repository contracts
+    use-cases/          # coordinates fetching and persistence
+  adapters/
+    bible-online/       # HTTP fetching, HTML extraction, and source adapter
+    storage/            # JSON file and SQLite repository adapters
   cli-options.ts        # validates and normalizes CLI options
   cli.ts                # Commander, Clack prompts, and CLI entry point
 dist/                   # generated JavaScript output
@@ -92,7 +96,7 @@ npm run typecheck
 npm run build
 ```
 
-Tests use Vitest. Unit tests do not access the internet. The integration test mocks the HTTP response and checks the JSON written to a temporary directory.
+Tests use Vitest. Unit tests do not access the internet. Integration tests mock the HTTP response and verify both file and SQLite persistence in temporary directories.
 
 GitHub Actions runs a clean install, typecheck, tests, and build for pull requests targeting `main` and pushes to `main`.
 
@@ -100,4 +104,5 @@ GitHub Actions runs a clean install, typecheck, tests, and build for pull reques
 
 - Bíblia Online may change its HTML, which can require updates to the extractor and fixture.
 - The crawler fetches one chapter per run. To fetch a whole book, invoke it once per chapter.
-- The generated `data/` directory is ignored by Git.
+- Node's built-in SQLite API is still marked experimental in the Node 22 line.
+- The generated `data/` directory, including the default SQLite database, is ignored by Git.

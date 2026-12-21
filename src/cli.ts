@@ -3,33 +3,62 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { Command } from 'commander';
 import * as prompts from '@clack/prompts';
-import { crawlChapter, type CrawlChapterResult } from './bible/crawl-chapter.js';
-import { normalizeChapterOptions, positiveInteger, type RawChapterCliOptions } from './cli-options.js';
+import { BibleOnlineChapterSource } from './adapters/bible-online/bible-online-chapter-source.ts';
+import { FileChapterRepository } from './adapters/storage/file-chapter-repository.ts';
+import { SqliteChapterRepository } from './adapters/storage/sqlite-chapter-repository.ts';
+import type { ChapterData } from './core/models/chapter.ts';
+import { crawlChapter } from './core/use-cases/crawl-chapter.ts';
+import { normalizeChapterOptions, positiveInteger, type ChapterCliOptions, type RawChapterCliOptions } from './cli-options.ts';
 
-type PromptApi = Pick<typeof prompts, 'text' | 'isCancel' | 'cancel' | 'intro' | 'outro' | 'spinner'>;
+type PromptApi = Pick<typeof prompts, 'text' | 'select' | 'isCancel' | 'cancel' | 'intro' | 'outro' | 'spinner'>;
+type CrawlRunner = (options: ChapterCliOptions) => Promise<ChapterData>;
 
 export interface CliDependencies {
-  crawl?: typeof crawlChapter;
+  crawl?: CrawlRunner;
   prompts?: PromptApi;
   isInteractiveTerminal?: () => boolean;
   log?: (message: string) => void;
 }
 
-async function ask(
-  api: PromptApi,
-  message: string,
-  initialValue?: string,
-): Promise<string | undefined> {
-  const answer = await api.text({ message, ...(initialValue ? { initialValue } : {}) });
+async function ask(api: PromptApi, message: string): Promise<string | undefined> {
+  const answer = await api.text({ message });
   if (api.isCancel(answer)) {
-    api.cancel('Coleta cancelada.');
+    api.cancel('Collection cancelled.');
     return;
   }
   return typeof answer === 'string' ? answer : undefined;
 }
 
+async function selectStorage(api: PromptApi): Promise<string | undefined> {
+  const answer = await api.select({
+    message: 'Where should the chapter be saved?',
+    options: [
+      { value: 'file', label: 'JSON file' },
+      { value: 'sqlite', label: 'SQLite database' },
+    ],
+  });
+  if (api.isCancel(answer)) {
+    api.cancel('Collection cancelled.');
+    return;
+  }
+  return typeof answer === 'string' ? answer : undefined;
+}
+
+async function runWithAdapters(options: ChapterCliOptions): Promise<ChapterData> {
+  const repository = options.storage === 'sqlite'
+    ? new SqliteChapterRepository(options.databasePath)
+    : new FileChapterRepository({ outputDirectory: options.outputDirectory });
+
+  return crawlChapter({
+    url: options.url,
+    metadata: options.metadata,
+    source: new BibleOnlineChapterSource(),
+    repository,
+  });
+}
+
 export function createProgram(dependencies: CliDependencies = {}): Command {
-  const runCrawl = dependencies.crawl ?? crawlChapter;
+  const runCrawl = dependencies.crawl ?? runWithAdapters;
   const api = dependencies.prompts ?? prompts;
   const isInteractiveTerminal = dependencies.isInteractiveTerminal
     ?? (() => Boolean(process.stdin.isTTY && process.stdout.isTTY));
@@ -37,20 +66,22 @@ export function createProgram(dependencies: CliDependencies = {}): Command {
 
   const program = new Command()
     .name('bible-crawler')
-    .description('Busca um capítulo da Bíblia Online e salva os versículos em JSON.')
+    .description('Fetch a Bible Online chapter and save its verses.')
     .version('1.0.0');
 
   program.command('crawl')
-    .description('Coleta um capítulo')
-    .argument('[target]', 'tipo de conteúdo', 'chapter')
-    .option('--url <url>', 'URL do capítulo')
-    .option('--translation <id>', 'ID da tradução')
-    .option('--translation-name <name>', 'Nome da tradução')
-    .option('--book <id>', 'ID do livro')
-    .option('--book-name <name>', 'Nome do livro')
-    .option('--book-order <number>', 'Ordem canônica do livro', positiveInteger)
-    .option('--output <directory>', 'Pasta de saída', 'data')
-    .option('--no-interactive', 'Falha se faltarem opções, sem abrir prompts')
+    .description('Fetch one chapter')
+    .argument('[target]', 'content type', 'chapter')
+    .option('--url <url>', 'chapter URL')
+    .option('--translation <id>', 'translation ID')
+    .option('--translation-name <name>', 'translation name')
+    .option('--book <id>', 'book ID')
+    .option('--book-name <name>', 'book name')
+    .option('--book-order <number>', 'canonical book order', positiveInteger)
+    .option('--storage <backend>', 'save to file or sqlite')
+    .option('--output <directory>', 'file storage directory', 'data')
+    .option('--database <file>', 'SQLite database file', 'data/bible.sqlite')
+    .option('--no-interactive', 'fail when required options are missing instead of prompting')
     .action(async (target: string, options: RawChapterCliOptions & { interactive?: boolean }) => {
       if (target !== 'chapter') throw new TypeError(`Unsupported crawl target: ${target}.`);
 
@@ -58,34 +89,38 @@ export function createProgram(dependencies: CliDependencies = {}): Command {
       const interactive = options.interactive !== false && isInteractiveTerminal();
 
       if (interactive) {
-        api.intro('Bible Crawler · coleta de capítulo');
-        raw.url ??= await ask(api, 'URL do capítulo da Bíblia Online');
+        api.intro('Bible Crawler · chapter collection');
+        raw.url ??= await ask(api, 'Bíblia Online chapter URL');
         if (raw.url === undefined) return;
-        raw.translation ??= await ask(api, 'ID da tradução (ex.: acf)');
+        raw.translation ??= await ask(api, 'Translation ID (for example, acf)');
         if (raw.translation === undefined) return;
-        raw.translationName ??= await ask(api, 'Nome da tradução');
+        raw.translationName ??= await ask(api, 'Translation name');
         if (raw.translationName === undefined) return;
-        raw.book ??= await ask(api, 'ID do livro (ex.: leviticus)');
+        raw.book ??= await ask(api, 'Book ID (for example, leviticus)');
         if (raw.book === undefined) return;
-        raw.bookName ??= await ask(api, 'Nome do livro');
+        raw.bookName ??= await ask(api, 'Book name');
         if (raw.bookName === undefined) return;
         if (raw.bookOrder === undefined) {
-          const answer = await ask(api, 'Ordem canônica do livro (número)');
-          if (answer === undefined) return;
-          raw.bookOrder = answer;
+          raw.bookOrder = await ask(api, 'Canonical book order (number)');
+          if (raw.bookOrder === undefined) return;
+        }
+        if (raw.storage === undefined) {
+          raw.storage = await selectStorage(api);
+          if (raw.storage === undefined) return;
         }
       }
 
       const normalized = normalizeChapterOptions(raw);
       const progress = interactive ? api.spinner() : undefined;
-      progress?.start('Buscando, extraindo e salvando o capítulo…');
+      progress?.start('Fetching, extracting, and saving the chapter…');
       try {
-        const result = await runCrawl(normalized);
-        progress?.stop('Capítulo salvo.');
-        if (interactive) api.outro(`Arquivo criado: ${result.outputPath}`);
-        else log(`Saved chapter JSON to ${result.outputPath}`);
+        const chapter = await runCrawl(normalized);
+        progress?.stop('Chapter saved.');
+        const message = `Saved ${chapter.translation.id}/${chapter.book.id}/${String(chapter.chapter).padStart(3, '0')} to ${normalized.storage}.`;
+        if (interactive) api.outro(message);
+        else log(message);
       } catch (error) {
-        progress?.stop('A coleta falhou.');
+        progress?.stop('Collection failed.');
         throw error;
       }
     });
@@ -93,10 +128,8 @@ export function createProgram(dependencies: CliDependencies = {}): Command {
   return program;
 }
 
-export async function main(args = process.argv.slice(2)): Promise<CrawlChapterResult | undefined> {
-  const program = createProgram();
-  await program.parseAsync(['node', 'bible-crawler', ...args]);
-  return undefined;
+export async function main(args = process.argv.slice(2)): Promise<void> {
+  await createProgram().parseAsync(['node', 'bible-crawler', ...args]);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {

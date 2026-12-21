@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { normalizeChapterOptions, positiveInteger } from '../../src/cli-options.js';
+import { normalizeChapterOptions, positiveInteger } from '../../src/cli-options.ts';
 
 const complete = {
   url: 'https://www.bibliaonline.com.br/acf/lv/1',
@@ -11,7 +11,7 @@ const complete = {
 };
 
 describe('normalizeChapterOptions', () => {
-  it('builds metadata and defaults output', () => {
+  it('builds metadata and defaults to file storage', () => {
     expect(normalizeChapterOptions(complete)).toEqual({
       url: complete.url,
       metadata: {
@@ -20,6 +20,8 @@ describe('normalizeChapterOptions', () => {
         chapter: 1,
       },
       outputDirectory: 'data',
+      databasePath: 'data/bible.sqlite',
+      storage: 'file',
     });
   });
 
@@ -34,5 +36,12 @@ describe('normalizeChapterOptions', () => {
     expect(() => normalizeChapterOptions({ ...complete, bookOrder: undefined }))
       .toThrow('Missing required value: book order');
     expect(() => positiveInteger('1.5')).toThrow('positive integer');
+  });
+
+  it('accepts SQLite storage and rejects unknown backends', () => {
+    expect(normalizeChapterOptions({ ...complete, storage: 'sqlite', database: './scriptures.sqlite' }))
+      .toMatchObject({ storage: 'sqlite', databasePath: './scriptures.sqlite' });
+    expect(() => normalizeChapterOptions({ ...complete, storage: 'remote' }))
+      .toThrow('Storage must be either "file" or "sqlite"');
   });
 });

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { extractChapter } from '../../src/bible/extract-chapter.js';
+import { extractChapter } from '../../src/adapters/bible-online/extract-chapter.ts';
 
 const html = readFileSync(new URL('../fixtures/leviticus-1.html', import.meta.url), 'utf8');
 const metadata = {

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createProgram, type CliDependencies } from '../../src/cli.js';
+import { createProgram, type CliDependencies } from '../../src/cli.ts';
+import type { ChapterCliOptions } from '../../src/cli-options.ts';
 
 const flags = [
   '--url', 'https://www.bibliaonline.com.br/acf/lv/1',
@@ -12,6 +13,7 @@ function fakePrompts(answers: Array<string | symbol> = []) {
   const stop = vi.fn();
   const api = {
     text: vi.fn(async () => answers[index++] ?? 'value'),
+    select: vi.fn(async () => 'sqlite'),
     isCancel: (value: unknown) => typeof value === 'symbol',
     cancel: vi.fn(),
     intro: vi.fn(),
@@ -23,29 +25,39 @@ function fakePrompts(answers: Array<string | symbol> = []) {
 
 describe('Commander CLI', () => {
   it('runs with explicit options without prompting', async () => {
-    const crawl = vi.fn(async () => ({ chapter: {} as never, outputPath: '/tmp/chapter.json' }));
+    const crawl = vi.fn(async (options: ChapterCliOptions) => ({
+      schemaVersion: 1 as const,
+      ...options.metadata,
+      verses: [{ number: 1, text: 'Verse' }],
+    }));
     const { api } = fakePrompts();
     const program = createProgram({ crawl, prompts: api, isInteractiveTerminal: () => false, log: vi.fn() });
     await program.parseAsync(['node', 'test', 'crawl', 'chapter', ...flags, '--no-interactive']);
 
     expect(crawl).toHaveBeenCalledWith(expect.objectContaining({
-      url: flags[1], outputDirectory: 'data',
+      url: flags[1], outputDirectory: 'data', databasePath: 'data/bible.sqlite', storage: 'file',
       metadata: expect.objectContaining({ chapter: 1 }),
     }));
     expect(api.text).not.toHaveBeenCalled();
   });
 
   it('prompts for missing fields and shows progress in an interactive terminal', async () => {
-    const crawl = vi.fn(async () => ({ chapter: {} as never, outputPath: '/tmp/chapter.json' }));
+    const crawl = vi.fn(async (options: ChapterCliOptions) => ({
+      schemaVersion: 1 as const,
+      ...options.metadata,
+      verses: [{ number: 1, text: 'Verse' }],
+    }));
     const answers = [flags[1], 'acf', 'Almeida Corrigida Fiel', 'leviticus', 'Levítico', '3'];
     const { api, stop } = fakePrompts(answers);
     const program = createProgram({ crawl, prompts: api, isInteractiveTerminal: () => true });
     await program.parseAsync(['node', 'test', 'crawl', 'chapter']);
 
     expect(api.text).toHaveBeenCalledTimes(6);
+    expect(api.select).toHaveBeenCalledOnce();
     expect(api.intro).toHaveBeenCalledOnce();
-    expect(stop).toHaveBeenCalledWith('Capítulo salvo.');
-    expect(api.outro).toHaveBeenCalledWith('Arquivo criado: /tmp/chapter.json');
+    expect(stop).toHaveBeenCalledWith('Chapter saved.');
+    expect(api.outro).toHaveBeenCalledWith('Saved acf/leviticus/001 to sqlite.');
+    expect(crawl).toHaveBeenCalledWith(expect.objectContaining({ storage: 'sqlite' }));
     expect(crawl).toHaveBeenCalledOnce();
   });
 
