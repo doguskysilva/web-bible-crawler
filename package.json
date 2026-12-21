@@ -1,8 +1,7 @@
 {
-  "name": "we-scrapy-node",
+  "name": "web-bible-crawler",
   "version": "1.0.0",
   "description": "A Bible chapter crawler and data exporter",
-  "main": "server.js",
   "scripts": {
     "test": "vitest run",
     "crawl": "node src/cli.mjs"
@@ -13,10 +12,7 @@
     "node": ">=20.18.1"
   },
   "dependencies": {
-    "cheerio": "^1.2.0",
-    "cheerio-req": "^1.1.2",
-    "scrape-it": "^3.2.2",
-    "tinyreq": "^3.2.0"
+    "cheerio": "^1.2.0"
   },
   "devDependencies": {
     "vitest": "^5.1.2"
