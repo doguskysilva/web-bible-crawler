@@ -20,6 +20,14 @@ export interface ChapterCliOptions {
   storage: "file" | "sqlite";
 }
 
+export interface BookCliOptions {
+  bookQuery: string;
+  translationId: string;
+  outputDirectory: string;
+  databasePath: string;
+  storage: "file" | "sqlite";
+}
+
 export function positiveInteger(value: string): number {
   const parsed = Number(value);
   if (!Number.isInteger(parsed) || parsed < 1) {
@@ -74,6 +82,30 @@ export function normalizeChapterOptions(
       book: { id: bookId, name: bookName, order: bookOrder },
       chapter,
     },
+    outputDirectory: raw.output?.trim() || "data",
+    databasePath: raw.database?.trim() || "data/bible.sqlite",
+    storage,
+  };
+}
+
+export function normalizeBookOptions(
+  raw: RawChapterCliOptions,
+): BookCliOptions {
+  const bookQuery = required(raw.book, "book name");
+  const translationId =
+    raw.translation?.trim().toLocaleLowerCase("en-US") || "acf";
+  if (!/^[a-z0-9.-]+$/u.test(translationId)) {
+    throw new TypeError("Translation ID must identify a single translation.");
+  }
+
+  const storage = raw.storage ?? "file";
+  if (storage !== "file" && storage !== "sqlite") {
+    throw new TypeError('Storage must be either "file" or "sqlite".');
+  }
+
+  return {
+    bookQuery,
+    translationId,
     outputDirectory: raw.output?.trim() || "data",
     databasePath: raw.database?.trim() || "data/bible.sqlite",
     storage,

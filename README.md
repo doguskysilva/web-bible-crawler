@@ -1,6 +1,6 @@
 # Web Bible Crawler
 
-A command-line tool that fetches one chapter from Bíblia Online, extracts its verses, and saves them as JSON.
+A command-line tool that fetches a chapter or an entire book from Bíblia Online and saves the verses as JSON files or to SQLite.
 
 The original legacy code is preserved in the [`archive/codex-vetus`](https://github.com/doguskysilva/web-bible-crawler/tree/archive/codex-vetus) branch. The current `main` branch contains the modernized TypeScript project.
 
@@ -39,9 +39,25 @@ bun run crawl -- \
 
 By default, the result is saved to `data/acf/leviticus/001.json`. Use `--output <directory>` to choose another file destination. To store it in SQLite, pass `--storage sqlite`; the default database is `data/bible.sqlite`. Use `--database <file>` to choose another SQLite database. In an interactive terminal, the CLI asks which storage backend to use. Use `--no-interactive` to prevent prompts in scripts and automated environments. Run `bun run crawl -- --help` or `bun run crawl -- crawl --help` to see the available options. Bun runs the TypeScript CLI directly without generating JavaScript files.
 
+## Fetch a whole book
+
+Pass a book name or Bíblia Online abbreviation. The crawler reads the translation's book index to resolve the book, its canonical order, and its chapter count. It then fetches chapter 1 to extract translation and book metadata and saves every chapter in order. The default translation is ACF; `--translation` selects another translation.
+
+```bash
+bun run crawl -- crawl book Joel --no-interactive
+```
+
+Joel has three chapters, so this run discovers and saves chapters 1, 2, and 3 without a chapter count or manually supplied metadata. To use another translation and SQLite:
+
+```bash
+bun run crawl -- crawl book Joel --translation nvi --storage sqlite --no-interactive
+```
+
+The book name can also be its Bíblia Online abbreviation, such as `jl`. If a name matches more than one catalog entry, the CLI reports the ambiguity.
+
 The SQLite adapter stores chapter metadata in `chapters` and verse text in `verses`. Re-running a collection updates that chapter and replaces its verses in one transaction.
 
-Each run fetches one chapter. The caller supplies the metadata, so the crawler can be used with other books and translations without a built-in catalog.
+The single-chapter command remains available for a direct URL. Whole-book collection uses the live translation catalog, so it does not need a locally maintained list of books and chapter counts.
 
 ## JSON format
 
@@ -75,7 +91,7 @@ src/
     ports/              # chapter source and repository contracts
     use-cases/          # coordinates fetching and persistence
   adapters/
-    bible-online/       # HTTP fetching, HTML extraction, and source adapter
+    bible-online/       # HTTP fetching, catalog discovery, HTML extraction, and source adapters
     storage/            # JSON file and SQLite repository adapters
   cli-options.ts        # validates and normalizes CLI options
   cli.ts                # Commander, Clack prompts, and CLI entry point
@@ -101,6 +117,6 @@ GitHub Actions runs Bun's type checker, test runner, and linter for pull request
 ## Limitations
 
 - Bíblia Online may change its HTML, which can require updates to the extractor and fixture.
-- The crawler fetches one chapter per run. To fetch a whole book, invoke it once per chapter.
+- The live book catalog must remain available for whole-book discovery.
 - SQLite persistence uses Bun's native `bun:sqlite` API.
 - The generated `data/` directory, including the default SQLite database, is ignored by Git.
