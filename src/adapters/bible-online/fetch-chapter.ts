@@ -1,7 +1,7 @@
 export class ChapterFetchError extends Error {
   constructor(message: string, options?: ErrorOptions) {
     super(message, options);
-    this.name = 'ChapterFetchError';
+    this.name = "ChapterFetchError";
   }
 }
 
@@ -31,40 +31,47 @@ export async function fetchChapter(
   try {
     parsedUrl = url instanceof URL ? url : new URL(url);
   } catch {
-    throw new TypeError('Chapter URL must be a valid HTTP or HTTPS URL.');
+    throw new TypeError("Chapter URL must be a valid HTTP or HTTPS URL.");
   }
 
-  if (!['http:', 'https:'].includes(parsedUrl.protocol)) {
-    throw new TypeError('Chapter URL must be a valid HTTP or HTTPS URL.');
+  if (!["http:", "https:"].includes(parsedUrl.protocol)) {
+    throw new TypeError("Chapter URL must be a valid HTTP or HTTPS URL.");
   }
 
-  if (typeof fetchImpl !== 'function') {
-    throw new TypeError('A fetch implementation is required.');
+  if (typeof fetchImpl !== "function") {
+    throw new TypeError("A fetch implementation is required.");
   }
 
-  const requestOptions: RequestInit = { headers: { accept: 'text/html' } };
+  const requestOptions: RequestInit = { headers: { accept: "text/html" } };
   if (signal) requestOptions.signal = signal;
 
   let response;
   try {
     response = await fetchImpl(url, requestOptions);
   } catch (cause) {
-    throw new ChapterFetchError(`Could not fetch chapter from ${parsedUrl.href}.`, { cause });
+    throw new ChapterFetchError(
+      `Could not fetch chapter from ${parsedUrl.href}.`,
+      { cause },
+    );
   }
 
   if (!response.ok) {
-    throw new ChapterFetchError(`Chapter request failed with HTTP ${response.status}.`);
+    throw new ChapterFetchError(
+      `Chapter request failed with HTTP ${response.status}.`,
+    );
   }
 
   let html;
   try {
     html = await response.text();
   } catch (cause) {
-    throw new ChapterFetchError('Could not read the chapter response body.', { cause });
+    throw new ChapterFetchError("Could not read the chapter response body.", {
+      cause,
+    });
   }
 
-  if (html.trim() === '') {
-    throw new ChapterFetchError('Chapter response contained empty HTML.');
+  if (html.trim() === "") {
+    throw new ChapterFetchError("Chapter response contained empty HTML.");
   }
 
   return html;

@@ -33,3 +33,6 @@ jobs:
 
       - name: Lint
         run: bun lint
+
+      - name: Check formatting
+        run: bun fmt --check

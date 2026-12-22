@@ -1,15 +1,15 @@
-import { Database } from 'bun:sqlite';
-import { mkdir } from 'node:fs/promises';
-import { dirname, resolve } from 'node:path';
-import type { ChapterData } from '../../core/models/chapter';
-import type { ChapterRepository } from '../../core/ports/chapter-repository';
+import { Database } from "bun:sqlite";
+import { mkdir } from "node:fs/promises";
+import { dirname, resolve } from "node:path";
+import type { ChapterData } from "../../core/models/chapter";
+import type { ChapterRepository } from "../../core/ports/chapter-repository";
 
 export class SqliteChapterRepository implements ChapterRepository {
   private readonly databasePath: string;
 
-  constructor(databasePath = 'data/bible.sqlite') {
-    if (databasePath === ':memory:') {
-      throw new TypeError('SQLite storage requires a database file path.');
+  constructor(databasePath = "data/bible.sqlite") {
+    if (databasePath === ":memory:") {
+      throw new TypeError("SQLite storage requires a database file path.");
     }
     this.databasePath = resolve(databasePath);
   }
@@ -42,37 +42,51 @@ export class SqliteChapterRepository implements ChapterRepository {
         );
       `);
 
-      database.exec('BEGIN IMMEDIATE');
+      database.exec("BEGIN IMMEDIATE");
       try {
-        database.prepare(`
+        database
+          .prepare(
+            `
           INSERT INTO chapters (translation_id, translation_name, book_id, book_name, book_order, chapter_number)
           VALUES (?, ?, ?, ?, ?, ?)
           ON CONFLICT (translation_id, book_id, chapter_number) DO UPDATE SET
             translation_name = excluded.translation_name,
             book_name = excluded.book_name,
             book_order = excluded.book_order
-        `).run(
-          chapter.translation.id,
-          chapter.translation.name,
-          chapter.book.id,
-          chapter.book.name,
-          chapter.book.order,
-          chapter.chapter,
-        );
-        database.prepare(`
+        `,
+          )
+          .run(
+            chapter.translation.id,
+            chapter.translation.name,
+            chapter.book.id,
+            chapter.book.name,
+            chapter.book.order,
+            chapter.chapter,
+          );
+        database
+          .prepare(
+            `
           DELETE FROM verses
           WHERE translation_id = ? AND book_id = ? AND chapter_number = ?
-        `).run(chapter.translation.id, chapter.book.id, chapter.chapter);
+        `,
+          )
+          .run(chapter.translation.id, chapter.book.id, chapter.chapter);
         const insertVerse = database.prepare(`
           INSERT INTO verses (translation_id, book_id, chapter_number, verse_number, text)
           VALUES (?, ?, ?, ?, ?)
         `);
         for (const verse of chapter.verses) {
-          insertVerse.run(chapter.translation.id, chapter.book.id, chapter.chapter, verse.number, verse.text);
+          insertVerse.run(
+            chapter.translation.id,
+            chapter.book.id,
+            chapter.chapter,
+            verse.number,
+            verse.text,
+          );
         }
-        database.exec('COMMIT');
+        database.exec("COMMIT");
       } catch (error) {
-        database.exec('ROLLBACK');
+        database.exec("ROLLBACK");
         throw error;
       }
     } finally {

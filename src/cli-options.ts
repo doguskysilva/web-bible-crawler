@@ -1,4 +1,4 @@
-import type { ChapterMetadata } from './core/models/chapter';
+import type { ChapterMetadata } from "./core/models/chapter";
 
 export interface RawChapterCliOptions {
   url?: string;
@@ -17,13 +17,13 @@ export interface ChapterCliOptions {
   metadata: ChapterMetadata;
   outputDirectory: string;
   databasePath: string;
-  storage: 'file' | 'sqlite';
+  storage: "file" | "sqlite";
 }
 
 export function positiveInteger(value: string): number {
   const parsed = Number(value);
   if (!Number.isInteger(parsed) || parsed < 1) {
-    throw new TypeError('Book order must be a positive integer.');
+    throw new TypeError("Book order must be a positive integer.");
   }
   return parsed;
 }
@@ -33,17 +33,20 @@ function required(value: string | undefined, name: string): string {
   return value.trim();
 }
 
-export function normalizeChapterOptions(raw: RawChapterCliOptions): ChapterCliOptions {
-  const url = required(raw.url, 'chapter URL');
-  const translationId = required(raw.translation, 'translation ID');
-  const translationName = required(raw.translationName, 'translation name');
-  const bookId = required(raw.book, 'book ID');
-  const bookName = required(raw.bookName, 'book name');
-  const bookOrder = typeof raw.bookOrder === 'number'
-    ? positiveInteger(String(raw.bookOrder))
-    : positiveInteger(required(raw.bookOrder, 'book order'));
-  const storage = raw.storage ?? 'file';
-  if (storage !== 'file' && storage !== 'sqlite') {
+export function normalizeChapterOptions(
+  raw: RawChapterCliOptions,
+): ChapterCliOptions {
+  const url = required(raw.url, "chapter URL");
+  const translationId = required(raw.translation, "translation ID");
+  const translationName = required(raw.translationName, "translation name");
+  const bookId = required(raw.book, "book ID");
+  const bookName = required(raw.bookName, "book name");
+  const bookOrder =
+    typeof raw.bookOrder === "number"
+      ? positiveInteger(String(raw.bookOrder))
+      : positiveInteger(required(raw.bookOrder, "book order"));
+  const storage = raw.storage ?? "file";
+  if (storage !== "file" && storage !== "sqlite") {
     throw new TypeError('Storage must be either "file" or "sqlite".');
   }
 
@@ -51,15 +54,17 @@ export function normalizeChapterOptions(raw: RawChapterCliOptions): ChapterCliOp
   try {
     chapterUrl = new URL(url);
   } catch {
-    throw new TypeError('The chapter URL must be a valid HTTP or HTTPS URL.');
+    throw new TypeError("The chapter URL must be a valid HTTP or HTTPS URL.");
   }
-  if (!['http:', 'https:'].includes(chapterUrl.protocol)) {
-    throw new TypeError('The chapter URL must use HTTP or HTTPS.');
+  if (!["http:", "https:"].includes(chapterUrl.protocol)) {
+    throw new TypeError("The chapter URL must use HTTP or HTTPS.");
   }
 
-  const chapter = Number(chapterUrl.pathname.split('/').filter(Boolean).at(-1));
+  const chapter = Number(chapterUrl.pathname.split("/").filter(Boolean).at(-1));
   if (!Number.isInteger(chapter) || chapter < 1) {
-    throw new TypeError('The chapter URL must end with a positive chapter number.');
+    throw new TypeError(
+      "The chapter URL must end with a positive chapter number.",
+    );
   }
 
   return {
@@ -69,8 +74,8 @@ export function normalizeChapterOptions(raw: RawChapterCliOptions): ChapterCliOp
       book: { id: bookId, name: bookName, order: bookOrder },
       chapter,
     },
-    outputDirectory: raw.output?.trim() || 'data',
-    databasePath: raw.database?.trim() || 'data/bible.sqlite',
+    outputDirectory: raw.output?.trim() || "data",
+    databasePath: raw.database?.trim() || "data/bible.sqlite",
     storage,
   };
 }

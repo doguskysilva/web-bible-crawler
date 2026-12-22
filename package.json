@@ -1,6 +1,6 @@
 {
   "name": "web-bible-crawler",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "A Bible chapter crawler and data exporter",
   "type": "module",
   "packageManager": "bun@1.5.0",

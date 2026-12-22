@@ -15,7 +15,7 @@
 - Follow TDD for behavior changes: add or update focused `bun:test` coverage before implementing the behavior.
 - Unit tests must not require network access. Mock `fetch` for HTTP behavior and use temporary directories for filesystem behavior.
 - Add integration coverage when a change affects the flow across fetch, extraction, and persistence; avoid duplicating unit assertions.
-- Before completing a code change, run `bun check`, `bun lint`, and `bun test` when the environment permits.
+- Before completing a code change, run `bun check`, `bun lint`, `bun fmt --check`, and `bun test` when the environment permits.
 - Do not update snapshots or fixtures to hide a regression; explain and test the behavior change instead.
 
 ## CLI behavior

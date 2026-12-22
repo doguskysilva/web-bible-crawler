@@ -60,9 +60,7 @@ Each file contains one chapter and follows this schema:
     "order": 3
   },
   "chapter": 1,
-  "verses": [
-    { "number": 1, "text": "Verse text" }
-  ]
+  "verses": [{ "number": 1, "text": "Verse text" }]
 }
 ```
 
@@ -93,6 +91,7 @@ tests/
 bun test
 bun check
 bun lint
+bun fmt --check
 ```
 
 Tests use Bun's native test runner. Unit tests do not access the internet. Integration tests mock the HTTP response and verify both file and SQLite persistence in temporary directories.
