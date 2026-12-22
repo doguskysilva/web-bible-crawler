@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fetchChapter } from '../../src/bible/fetch-chapter.js';
+import { fetchChapter } from '../../src/adapters/bible-online/fetch-chapter.ts';
 
 describe('fetchChapter', () => {
   it('returns HTML for a successful response', async () => {

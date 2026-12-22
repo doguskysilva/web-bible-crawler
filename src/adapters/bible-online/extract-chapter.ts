@@ -1,5 +1,5 @@
 import { load } from 'cheerio';
-import type { ChapterData, ChapterMetadata } from './types.js';
+import type { ChapterData, ChapterMetadata } from '../../core/models/chapter.ts';
 
 /**
  * Convert the Bible Online chapter markup into the project's chapter contract.

@@ -2,9 +2,11 @@
 
 ## Project conventions
 
-- This is an ESM TypeScript project. Keep source files in `src/` and use `.js` extensions in relative imports so compiled Node.js output resolves correctly.
-- Keep the Bible fetching, HTML extraction, and JSON writing logic in `src/bible/`. Keep command-line parsing and prompts in `src/cli.ts` and input normalization in `src/cli-options.ts`.
-- Preserve the versioned JSON contract in `src/bible/types.ts` unless a change explicitly requires a data format migration.
+- This is an ESM TypeScript project using NodeNext. Use `.ts` extensions for relative imports; `rewriteRelativeImportExtensions` rewrites them for the emitted JavaScript.
+- Keep storage-independent chapter models and ports in `src/core/`. Core use cases must depend on ports, not adapters.
+- Keep external integrations in `src/adapters/`: source adapters implement `ChapterSource`, and persistence adapters implement `ChapterRepository`.
+- Keep command-line parsing and prompts in `src/cli.ts` and input normalization in `src/cli-options.ts`.
+- Preserve the versioned chapter data contract in `src/core/models/chapter.ts` unless a change explicitly requires a data format migration.
 - Keep generated output (`dist/`, `data/`) and installed dependencies (`node_modules/`) out of source changes.
 
 ## Tests and validation
@@ -18,6 +20,7 @@
 ## CLI behavior
 
 - Preserve explicit options for automation and the interactive Clack flow for terminal use.
+- Keep persistence selection in the CLI composition root; the core use case must not know whether data is stored in files, SQLite, or another backend.
 - Keep validation shared between interactive and scripted input through `normalizeChapterOptions`.
 - Use `--no-interactive` in automated command examples where prompting could otherwise be relevant.
 
