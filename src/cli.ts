@@ -2,14 +2,19 @@
 import { Command } from "commander";
 import * as prompts from "@clack/prompts";
 import packageJson from "../package.json";
+import { BibleOnlineBookSource } from "./adapters/bible-online/bible-online-book-source";
 import { BibleOnlineChapterSource } from "./adapters/bible-online/bible-online-chapter-source";
 import { FileChapterRepository } from "./adapters/storage/file-chapter-repository";
 import { SqliteChapterRepository } from "./adapters/storage/sqlite-chapter-repository";
 import type { ChapterData } from "./core/models/chapter";
+import type { CrawlBookResult } from "./core/models/book-discovery";
+import { crawlBook } from "./core/use-cases/crawl-book";
 import { crawlChapter } from "./core/use-cases/crawl-chapter";
 import {
+  normalizeBookOptions,
   normalizeChapterOptions,
   positiveInteger,
+  type BookCliOptions,
   type ChapterCliOptions,
   type RawChapterCliOptions,
 } from "./cli-options";
@@ -19,9 +24,14 @@ type PromptApi = Pick<
   "text" | "select" | "isCancel" | "cancel" | "intro" | "outro" | "spinner"
 >;
 type CrawlRunner = (options: ChapterCliOptions) => Promise<ChapterData>;
+type BookCrawlRunner = (
+  options: BookCliOptions,
+  onChapter?: (chapter: number, total: number) => void,
+) => Promise<CrawlBookResult>;
 
 export interface CliDependencies {
   crawl?: CrawlRunner;
+  crawlBook?: BookCrawlRunner;
   prompts?: PromptApi;
   isInteractiveTerminal?: () => boolean;
   log?: (message: string) => void;
@@ -70,8 +80,29 @@ async function runWithAdapters(
   });
 }
 
+async function runBookWithAdapters(
+  options: BookCliOptions,
+  onChapter?: (chapter: number, total: number) => void,
+): Promise<CrawlBookResult> {
+  const repository =
+    options.storage === "sqlite"
+      ? new SqliteChapterRepository(options.databasePath)
+      : new FileChapterRepository({ outputDirectory: options.outputDirectory });
+  const source = new BibleOnlineChapterSource();
+
+  return crawlBook({
+    bookName: options.bookQuery,
+    translationId: options.translationId,
+    bookSource: new BibleOnlineBookSource(),
+    chapterSource: source,
+    repository,
+    onChapter: (chapter, total) => onChapter?.(chapter, total),
+  });
+}
+
 export function createProgram(dependencies: CliDependencies = {}): Command {
   const runCrawl = dependencies.crawl ?? runWithAdapters;
+  const runBook = dependencies.crawlBook ?? runBookWithAdapters;
   const api = dependencies.prompts ?? prompts;
   const isInteractiveTerminal =
     dependencies.isInteractiveTerminal ??
@@ -80,13 +111,16 @@ export function createProgram(dependencies: CliDependencies = {}): Command {
 
   const program = new Command()
     .name("bible-crawler")
-    .description("Fetch a Bible Online chapter and save its verses.")
+    .description("Fetch a chapter or collect a whole book from Bíblia Online.")
     .version(packageJson.version);
 
-  program
+  const crawlCommand = program
     .command("crawl")
-    .description("Fetch one chapter")
-    .argument("[target]", "content type", "chapter")
+    .description("Collect a chapter or a whole book");
+
+  crawlCommand
+    .command("chapter")
+    .description("Fetch one chapter by URL")
     .option("--url <url>", "chapter URL")
     .option("--translation <id>", "translation ID")
     .option("--translation-name <name>", "translation name")
@@ -101,16 +135,10 @@ export function createProgram(dependencies: CliDependencies = {}): Command {
       "fail when required options are missing instead of prompting",
     )
     .action(
-      async (
-        target: string,
-        options: RawChapterCliOptions & { interactive?: boolean },
-      ) => {
-        if (target !== "chapter")
-          throw new TypeError(`Unsupported crawl target: ${target}.`);
-
-        const raw: RawChapterCliOptions = { ...options };
+      async (options: RawChapterCliOptions & { interactive?: boolean }) => {
         const interactive =
           options.interactive !== false && isInteractiveTerminal();
+        const raw: RawChapterCliOptions = { ...options };
 
         if (interactive) {
           api.intro("Bible Crawler · chapter collection");
@@ -144,6 +172,55 @@ export function createProgram(dependencies: CliDependencies = {}): Command {
           const chapter = await runCrawl(normalized);
           progress?.stop("Chapter saved.");
           const message = `Saved ${chapter.translation.id}/${chapter.book.id}/${String(chapter.chapter).padStart(3, "0")} to ${normalized.storage}.`;
+          if (interactive) api.outro(message);
+          else log(message);
+        } catch (error) {
+          progress?.stop("Collection failed.");
+          throw error;
+        }
+      },
+    );
+
+  crawlCommand
+    .command("book [book]")
+    .description("Discover and fetch every chapter of a book")
+    .option("--translation <id>", "translation ID", "acf")
+    .option("--storage <backend>", "save to file or sqlite")
+    .option("--output <directory>", "file storage directory", "data")
+    .option("--database <file>", "SQLite database file", "data/bible.sqlite")
+    .option(
+      "--no-interactive",
+      "fail when book name is missing instead of prompting",
+    )
+    .action(
+      async (
+        bookName: string | undefined,
+        options: RawChapterCliOptions & { interactive?: boolean },
+      ) => {
+        const interactive =
+          options.interactive !== false && isInteractiveTerminal();
+        const raw: RawChapterCliOptions = {
+          ...options,
+          book: bookName,
+        };
+        if (interactive) {
+          api.intro("Bible Crawler · book collection");
+          raw.book ??= await ask(api, "Book name (for example, Joel)");
+          if (raw.book === undefined) return;
+        }
+
+        const normalized = normalizeBookOptions(raw);
+        const progress = interactive ? api.spinner() : undefined;
+        progress?.start(`Discovering and fetching ${normalized.bookQuery}…`);
+        try {
+          const result = await runBook(
+            normalized,
+            interactive
+              ? undefined
+              : (chapter, total) => log(`Saved chapter ${chapter}/${total}.`),
+          );
+          progress?.stop("Book saved.");
+          const message = `Saved ${result.chaptersSaved} chapters of ${result.book.name} (${result.translation.id}) to ${normalized.storage}.`;
           if (interactive) api.outro(message);
           else log(message);
         } catch (error) {

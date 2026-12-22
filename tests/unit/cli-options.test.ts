@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import {
   normalizeChapterOptions,
+  normalizeBookOptions,
   positiveInteger,
 } from "../../src/cli-options";
 
@@ -55,5 +56,45 @@ describe("normalizeChapterOptions", () => {
     expect(() =>
       normalizeChapterOptions({ ...complete, storage: "remote" }),
     ).toThrow('Storage must be either "file" or "sqlite"');
+  });
+});
+
+describe("normalizeBookOptions", () => {
+  it("needs only a book name and defaults to ACF and file storage", () => {
+    expect(normalizeBookOptions({ book: "Joel" })).toEqual({
+      bookQuery: "Joel",
+      translationId: "acf",
+      outputDirectory: "data",
+      databasePath: "data/bible.sqlite",
+      storage: "file",
+    });
+  });
+
+  it("supports an alternate translation and SQLite storage", () => {
+    expect(
+      normalizeBookOptions({
+        book: "Joel",
+        translation: "NVI",
+        storage: "sqlite",
+        database: "bible.sqlite",
+      }),
+    ).toMatchObject({
+      bookQuery: "Joel",
+      translationId: "nvi",
+      storage: "sqlite",
+      databasePath: "bible.sqlite",
+    });
+  });
+
+  it("rejects an empty book or invalid storage", () => {
+    expect(() => normalizeBookOptions({})).toThrow(
+      "Missing required value: book name",
+    );
+    expect(() =>
+      normalizeBookOptions({ book: "Joel", storage: "remote" }),
+    ).toThrow('Storage must be either "file" or "sqlite".');
+    expect(() =>
+      normalizeBookOptions({ book: "Joel", translation: "acf+ara" }),
+    ).toThrow("Translation ID must identify a single translation.");
   });
 });

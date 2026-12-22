@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "bun:test";
 import { createProgram, type CliDependencies } from "../../src/cli";
-import type { ChapterCliOptions } from "../../src/cli-options";
+import type { BookCliOptions, ChapterCliOptions } from "../../src/cli-options";
 
 const flags = [
   "--url",
@@ -33,6 +33,67 @@ function fakePrompts(answers: Array<string | symbol> = []) {
 }
 
 describe("Commander CLI", () => {
+  it("crawls a whole book from one positional name and defaults to ACF", async () => {
+    const crawlBook = vi.fn(async (options: BookCliOptions) => ({
+      translation: {
+        id: options.translationId,
+        name: "Almeida Corrigida Fiel",
+      },
+      book: { id: "jl", name: "Joel", order: 29 },
+      chapterCount: 3,
+      chaptersSaved: 3,
+    }));
+    const log = vi.fn();
+    const program = createProgram({
+      crawlBook,
+      isInteractiveTerminal: () => false,
+      log,
+    });
+
+    await program.parseAsync([
+      "bun",
+      "test",
+      "crawl",
+      "book",
+      "Joel",
+      "--no-interactive",
+    ]);
+
+    expect(crawlBook).toHaveBeenCalledWith(
+      expect.objectContaining({
+        bookQuery: "Joel",
+        translationId: "acf",
+        storage: "file",
+      }),
+      expect.any(Function),
+    );
+    expect(log).toHaveBeenCalledWith("Saved 3 chapters of Joel (acf) to file.");
+  });
+
+  it("prompts only for the book name in interactive book mode", async () => {
+    const crawlBook = vi.fn(async () => ({
+      translation: { id: "acf", name: "Almeida Corrigida Fiel" },
+      book: { id: "jl", name: "Joel", order: 29 },
+      chapterCount: 3,
+      chaptersSaved: 3,
+    }));
+    const { api, stop } = fakePrompts(["Joel"]);
+    const program = createProgram({
+      crawlBook,
+      prompts: api,
+      isInteractiveTerminal: () => true,
+    });
+
+    await program.parseAsync(["bun", "test", "crawl", "book"]);
+
+    expect(api.text).toHaveBeenCalledOnce();
+    expect(api.select).not.toHaveBeenCalled();
+    expect(stop).toHaveBeenCalledWith("Book saved.");
+    expect(api.outro).toHaveBeenCalledWith(
+      "Saved 3 chapters of Joel (acf) to file.",
+    );
+  });
+
   it("runs with explicit options without prompting", async () => {
     const crawl = vi.fn(async (options: ChapterCliOptions) => ({
       schemaVersion: 1 as const,
