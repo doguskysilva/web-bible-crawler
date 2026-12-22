@@ -1,8 +1,8 @@
-import { DatabaseSync } from 'node:sqlite';
+import { Database } from 'bun:sqlite';
 import { mkdir } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
-import type { ChapterData } from '../../core/models/chapter.ts';
-import type { ChapterRepository } from '../../core/ports/chapter-repository.ts';
+import type { ChapterData } from '../../core/models/chapter';
+import type { ChapterRepository } from '../../core/ports/chapter-repository';
 
 export class SqliteChapterRepository implements ChapterRepository {
   private readonly databasePath: string;
@@ -17,7 +17,7 @@ export class SqliteChapterRepository implements ChapterRepository {
   async save(chapter: ChapterData): Promise<void> {
     await mkdir(dirname(this.databasePath), { recursive: true });
 
-    const database = new DatabaseSync(this.databasePath);
+    const database = new Database(this.databasePath);
     try {
       database.exec(`
         PRAGMA foreign_keys = ON;

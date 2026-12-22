@@ -1,5 +1,5 @@
-import { describe, expect, it, vi } from 'vitest';
-import { fetchChapter } from '../../src/adapters/bible-online/fetch-chapter.ts';
+import { describe, expect, it, vi } from 'bun:test';
+import { fetchChapter } from '../../src/adapters/bible-online/fetch-chapter';
 
 describe('fetchChapter', () => {
   it('returns HTML for a successful response', async () => {

@@ -1,4 +1,4 @@
-import type { ChapterData } from './chapter.ts';
+import type { ChapterData } from './chapter';
 
 export function validateChapter(chapter: ChapterData): void {
   if (!chapter.translation.id.trim() || !chapter.translation.name.trim()) {

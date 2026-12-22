@@ -1,8 +1,7 @@
-import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
-import { extractChapter } from '../../src/adapters/bible-online/extract-chapter.ts';
+import { describe, expect, it } from 'bun:test';
+import { extractChapter } from '../../src/adapters/bible-online/extract-chapter';
 
-const html = readFileSync(new URL('../fixtures/leviticus-1.html', import.meta.url), 'utf8');
+const html = await Bun.file(new URL('../fixtures/leviticus-1.html', import.meta.url)).text();
 const metadata = {
   translation: { id: 'acf', name: 'Almeida Corrigida Fiel' },
   book: { id: 'leviticus', name: 'Levítico', order: 3 },

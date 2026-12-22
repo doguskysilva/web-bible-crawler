@@ -1,6 +1,6 @@
-import { describe, expect, it, vi } from 'vitest';
-import { createProgram, type CliDependencies } from '../../src/cli.ts';
-import type { ChapterCliOptions } from '../../src/cli-options.ts';
+import { describe, expect, it, vi } from 'bun:test';
+import { createProgram, type CliDependencies } from '../../src/cli';
+import type { ChapterCliOptions } from '../../src/cli-options';
 
 const flags = [
   '--url', 'https://www.bibliaonline.com.br/acf/lv/1',
@@ -32,7 +32,7 @@ describe('Commander CLI', () => {
     }));
     const { api } = fakePrompts();
     const program = createProgram({ crawl, prompts: api, isInteractiveTerminal: () => false, log: vi.fn() });
-    await program.parseAsync(['node', 'test', 'crawl', 'chapter', ...flags, '--no-interactive']);
+    await program.parseAsync(['bun', 'test', 'crawl', 'chapter', ...flags, '--no-interactive']);
 
     expect(crawl).toHaveBeenCalledWith(expect.objectContaining({
       url: flags[1], outputDirectory: 'data', databasePath: 'data/bible.sqlite', storage: 'file',
@@ -50,7 +50,7 @@ describe('Commander CLI', () => {
     const answers = [flags[1], 'acf', 'Almeida Corrigida Fiel', 'leviticus', 'Levítico', '3'];
     const { api, stop } = fakePrompts(answers);
     const program = createProgram({ crawl, prompts: api, isInteractiveTerminal: () => true });
-    await program.parseAsync(['node', 'test', 'crawl', 'chapter']);
+    await program.parseAsync(['bun', 'test', 'crawl', 'chapter']);
 
     expect(api.text).toHaveBeenCalledTimes(6);
     expect(api.select).toHaveBeenCalledOnce();
@@ -66,7 +66,7 @@ describe('Commander CLI', () => {
     const sentinel = Symbol('cancel');
     const { api } = fakePrompts([sentinel]);
     const program = createProgram({ crawl, prompts: api, isInteractiveTerminal: () => true });
-    await program.parseAsync(['node', 'test', 'crawl', 'chapter']);
+    await program.parseAsync(['bun', 'test', 'crawl', 'chapter']);
 
     expect(api.cancel).toHaveBeenCalledOnce();
     expect(crawl).not.toHaveBeenCalled();
@@ -74,7 +74,7 @@ describe('Commander CLI', () => {
 
   it('fails with missing values when prompts are disabled', async () => {
     const program = createProgram({ isInteractiveTerminal: () => false });
-    await expect(program.parseAsync(['node', 'test', 'crawl', 'chapter', '--no-interactive']))
+    await expect(program.parseAsync(['bun', 'test', 'crawl', 'chapter', '--no-interactive']))
       .rejects.toThrow('Missing required value: chapter URL');
   });
 });

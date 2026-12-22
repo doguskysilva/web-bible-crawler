@@ -1,14 +1,14 @@
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
-import { DatabaseSync } from 'node:sqlite';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { Database } from 'bun:sqlite';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { BibleOnlineChapterSource } from '../../src/adapters/bible-online/bible-online-chapter-source.ts';
-import { FileChapterRepository } from '../../src/adapters/storage/file-chapter-repository.ts';
-import { SqliteChapterRepository } from '../../src/adapters/storage/sqlite-chapter-repository.ts';
-import { crawlChapter } from '../../src/core/use-cases/crawl-chapter.ts';
+import { afterEach, describe, expect, it, vi } from 'bun:test';
+import { BibleOnlineChapterSource } from '../../src/adapters/bible-online/bible-online-chapter-source';
+import { FileChapterRepository } from '../../src/adapters/storage/file-chapter-repository';
+import { SqliteChapterRepository } from '../../src/adapters/storage/sqlite-chapter-repository';
+import { crawlChapter } from '../../src/core/use-cases/crawl-chapter';
 
-const html = await readFile(new URL('../fixtures/leviticus-1.html', import.meta.url), 'utf8');
+const html = await Bun.file(new URL('../fixtures/leviticus-1.html', import.meta.url)).text();
 const metadata = {
   translation: { id: 'acf', name: 'Almeida Corrigida Fiel' },
   book: { id: 'leviticus', name: 'Levítico', order: 3 },
@@ -34,7 +34,7 @@ describe('crawlChapter integration', () => {
     });
 
     const outputPath = join(directory, 'acf', 'leviticus', '001.json');
-    expect(JSON.parse(await readFile(outputPath, 'utf8'))).toEqual(chapter);
+    expect(await Bun.file(outputPath).json()).toEqual(chapter);
     expect(chapter.verses).toHaveLength(2);
     expect(fetchImpl).toHaveBeenCalledOnce();
   });
@@ -50,7 +50,7 @@ describe('crawlChapter integration', () => {
       repository: new SqliteChapterRepository(databasePath),
     });
 
-    const database = new DatabaseSync(databasePath);
+    const database = new Database(databasePath);
     try {
       expect(database.prepare('SELECT COUNT(*) AS count FROM chapters').get()).toEqual({ count: 1 });
       expect(database.prepare('SELECT COUNT(*) AS count FROM verses').get()).toEqual({ count: chapter.verses.length });
@@ -73,6 +73,6 @@ describe('crawlChapter integration', () => {
       repository,
     })).rejects.toThrow('HTTP 404');
 
-    await expect(readFile(join(directory, 'acf', 'leviticus', '099.json'), 'utf8')).rejects.toThrow();
+    expect(await Bun.file(join(directory, 'acf', 'leviticus', '099.json')).exists()).toBe(false);
   });
 });

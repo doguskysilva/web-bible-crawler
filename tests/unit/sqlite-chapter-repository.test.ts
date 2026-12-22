@@ -1,10 +1,10 @@
-import { DatabaseSync } from 'node:sqlite';
+import { Database } from 'bun:sqlite';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
-import { SqliteChapterRepository } from '../../src/adapters/storage/sqlite-chapter-repository.ts';
-import type { ChapterData } from '../../src/core/models/chapter.ts';
+import { afterEach, describe, expect, it } from 'bun:test';
+import { SqliteChapterRepository } from '../../src/adapters/storage/sqlite-chapter-repository';
+import type { ChapterData } from '../../src/core/models/chapter';
 
 const chapter: ChapterData = {
   schemaVersion: 1,
@@ -29,7 +29,7 @@ describe('SqliteChapterRepository', () => {
 
     await repository.save(chapter);
 
-    const database = new DatabaseSync(databasePath);
+    const database = new Database(databasePath);
     try {
       expect(database.prepare('SELECT translation_id, book_id, chapter_number FROM chapters').all())
         .toEqual([{ translation_id: 'acf', book_id: 'leviticus', chapter_number: 1 }]);
@@ -50,7 +50,7 @@ describe('SqliteChapterRepository', () => {
     await repository.save(chapter);
     await repository.save({ ...chapter, verses: [{ number: 1, text: 'Updated verse.' }] });
 
-    const database = new DatabaseSync(databasePath);
+    const database = new Database(databasePath);
     try {
       expect(database.prepare('SELECT COUNT(*) AS count FROM chapters').get())
         .toEqual({ count: 1 });
@@ -73,7 +73,7 @@ describe('SqliteChapterRepository', () => {
       verses: [{ number: 1, text: 'First copy.' }, { number: 1, text: 'Duplicate.' }],
     })).rejects.toThrow();
 
-    const database = new DatabaseSync(databasePath);
+    const database = new Database(databasePath);
     try {
       expect(database.prepare('SELECT book_name FROM chapters').get()).toEqual({ book_name: 'Levítico' });
       expect(database.prepare('SELECT verse_number, text FROM verses ORDER BY verse_number').all())

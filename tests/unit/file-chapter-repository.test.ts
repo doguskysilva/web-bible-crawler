@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
-import { FileChapterRepository } from '../../src/adapters/storage/file-chapter-repository.ts';
-import type { ChapterData } from '../../src/core/models/chapter.ts';
+import { describe, expect, it } from 'bun:test';
+import { FileChapterRepository } from '../../src/adapters/storage/file-chapter-repository';
+import type { ChapterData } from '../../src/core/models/chapter';
 
 describe('FileChapterRepository', () => {
   it('rejects IDs that could escape the output directory', async () => {

@@ -5,6 +5,11 @@ export class ChapterFetchError extends Error {
   }
 }
 
+export type FetchImplementation = (
+  input: RequestInfo | URL,
+  init?: RequestInit,
+) => Promise<Response>;
+
 /**
  * Fetch the HTML for one Bible chapter.
  *
@@ -13,7 +18,7 @@ export class ChapterFetchError extends Error {
  * @returns {Promise<string>} The non-empty chapter HTML.
  */
 export interface FetchChapterOptions {
-  fetchImpl?: typeof fetch;
+  fetchImpl?: FetchImplementation;
   signal?: AbortSignal;
 }
 

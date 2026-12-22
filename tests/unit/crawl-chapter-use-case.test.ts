@@ -1,8 +1,8 @@
-import { describe, expect, it, vi } from 'vitest';
-import { crawlChapter } from '../../src/core/use-cases/crawl-chapter.ts';
-import type { ChapterData, ChapterMetadata } from '../../src/core/models/chapter.ts';
-import type { ChapterRepository } from '../../src/core/ports/chapter-repository.ts';
-import type { ChapterSource } from '../../src/core/ports/chapter-source.ts';
+import { describe, expect, it, vi } from 'bun:test';
+import { crawlChapter } from '../../src/core/use-cases/crawl-chapter';
+import type { ChapterData, ChapterMetadata } from '../../src/core/models/chapter';
+import type { ChapterRepository } from '../../src/core/ports/chapter-repository';
+import type { ChapterSource } from '../../src/core/ports/chapter-source';
 
 const metadata: ChapterMetadata = {
   translation: { id: 'acf', name: 'Almeida Corrigida Fiel' },

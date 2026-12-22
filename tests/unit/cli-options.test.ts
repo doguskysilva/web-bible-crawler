@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { normalizeChapterOptions, positiveInteger } from '../../src/cli-options.ts';
+import { describe, expect, it } from 'bun:test';
+import { normalizeChapterOptions, positiveInteger } from '../../src/cli-options';
 
 const complete = {
   url: 'https://www.bibliaonline.com.br/acf/lv/1',

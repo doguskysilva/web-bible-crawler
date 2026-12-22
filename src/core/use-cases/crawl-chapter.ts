@@ -1,7 +1,7 @@
-import type { ChapterData, ChapterMetadata } from '../models/chapter.ts';
-import type { ChapterRepository } from '../ports/chapter-repository.ts';
-import type { ChapterSource } from '../ports/chapter-source.ts';
-import { validateChapter } from '../models/validate-chapter.ts';
+import type { ChapterData, ChapterMetadata } from '../models/chapter';
+import type { ChapterRepository } from '../ports/chapter-repository';
+import type { ChapterSource } from '../ports/chapter-source';
+import { validateChapter } from '../models/validate-chapter';
 
 export interface CrawlChapterInput {
   url: string | URL;

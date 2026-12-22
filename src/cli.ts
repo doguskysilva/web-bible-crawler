@@ -1,14 +1,12 @@
-#!/usr/bin/env node
-import { resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
+#!/usr/bin/env bun
 import { Command } from 'commander';
 import * as prompts from '@clack/prompts';
-import { BibleOnlineChapterSource } from './adapters/bible-online/bible-online-chapter-source.ts';
-import { FileChapterRepository } from './adapters/storage/file-chapter-repository.ts';
-import { SqliteChapterRepository } from './adapters/storage/sqlite-chapter-repository.ts';
-import type { ChapterData } from './core/models/chapter.ts';
-import { crawlChapter } from './core/use-cases/crawl-chapter.ts';
-import { normalizeChapterOptions, positiveInteger, type ChapterCliOptions, type RawChapterCliOptions } from './cli-options.ts';
+import { BibleOnlineChapterSource } from './adapters/bible-online/bible-online-chapter-source';
+import { FileChapterRepository } from './adapters/storage/file-chapter-repository';
+import { SqliteChapterRepository } from './adapters/storage/sqlite-chapter-repository';
+import type { ChapterData } from './core/models/chapter';
+import { crawlChapter } from './core/use-cases/crawl-chapter';
+import { normalizeChapterOptions, positiveInteger, type ChapterCliOptions, type RawChapterCliOptions } from './cli-options';
 
 type PromptApi = Pick<typeof prompts, 'text' | 'select' | 'isCancel' | 'cancel' | 'intro' | 'outro' | 'spinner'>;
 type CrawlRunner = (options: ChapterCliOptions) => Promise<ChapterData>;
@@ -129,10 +127,10 @@ export function createProgram(dependencies: CliDependencies = {}): Command {
 }
 
 export async function main(args = process.argv.slice(2)): Promise<void> {
-  await createProgram().parseAsync(['node', 'bible-crawler', ...args]);
+  await createProgram().parseAsync(['bun', 'bible-crawler', ...args]);
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+if (import.meta.main) {
   main().catch((error: unknown) => {
     console.error(`Error: ${error instanceof Error ? error.message : String(error)}`);
     process.exitCode = 1;

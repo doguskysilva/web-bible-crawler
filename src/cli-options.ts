@@ -1,4 +1,4 @@
-import type { ChapterMetadata } from './core/models/chapter.ts';
+import type { ChapterMetadata } from './core/models/chapter';
 
 export interface RawChapterCliOptions {
   url?: string;

@@ -3,21 +3,20 @@
   "version": "1.0.0",
   "description": "A Bible chapter crawler and data exporter",
   "type": "module",
+  "packageManager": "bun@1.5.0",
   "scripts": {
-    "build": "tsc -p tsconfig.json",
-    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.test.json",
-    "test": "vitest run",
-    "precrawl": "npm run build",
-    "prepack": "npm run build",
-    "crawl": "node dist/cli.js"
+    "check": "bun check",
+    "lint": "bun lint",
+    "test": "bun test",
+    "crawl": "bun src/cli.ts"
   },
   "bin": {
-    "bible-crawler": "./dist/cli.js"
+    "bible-crawler": "./src/cli.ts"
   },
   "author": "Douglas Silva",
   "license": "ISC",
   "engines": {
-    "node": ">=22.13.0"
+    "bun": ">=1.5.0"
   },
   "dependencies": {
     "@clack/prompts": "^1.9.0",
@@ -25,8 +24,6 @@
     "commander": "^15.1.0"
   },
   "devDependencies": {
-    "@types/node": "^26.6.12",
-    "typescript": "^7.1.2",
-    "vitest": "^5.1.2"
+    "@types/bun": "^1.5.0"
   }
 }
