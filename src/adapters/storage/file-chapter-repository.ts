@@ -1,5 +1,4 @@
-import { mkdir } from "node:fs/promises";
-import { dirname, resolve } from "node:path";
+import { resolve } from "node:path";
 import type { ChapterData } from "../../core/models/chapter";
 import type { ChapterRepository } from "../../core/ports/chapter-repository";
 
@@ -38,7 +37,8 @@ export class FileChapterRepository implements ChapterRepository {
       book.id,
       `${String(chapterNumber).padStart(3, "0")}.json`,
     );
-    await mkdir(dirname(outputPath), { recursive: true });
-    await Bun.write(outputPath, `${JSON.stringify(chapter, null, 2)}\n`);
+    await Bun.write(outputPath, `${JSON.stringify(chapter, null, 2)}\n`, {
+      createPath: true,
+    });
   }
 }
