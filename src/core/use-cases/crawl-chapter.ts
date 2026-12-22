@@ -1,7 +1,7 @@
-import type { ChapterData, ChapterMetadata } from '../models/chapter.ts';
-import type { ChapterRepository } from '../ports/chapter-repository.ts';
-import type { ChapterSource } from '../ports/chapter-source.ts';
-import { validateChapter } from '../models/validate-chapter.ts';
+import type { ChapterData, ChapterMetadata } from "../models/chapter";
+import type { ChapterRepository } from "../ports/chapter-repository";
+import type { ChapterSource } from "../ports/chapter-source";
+import { validateChapter } from "../models/validate-chapter";
 
 export interface CrawlChapterInput {
   url: string | URL;
@@ -10,7 +10,12 @@ export interface CrawlChapterInput {
   repository: ChapterRepository;
 }
 
-export async function crawlChapter({ url, metadata, source, repository }: CrawlChapterInput): Promise<ChapterData> {
+export async function crawlChapter({
+  url,
+  metadata,
+  source,
+  repository,
+}: CrawlChapterInput): Promise<ChapterData> {
   const chapter = await source.fetchChapter(url, metadata);
   validateChapter(chapter);
   await repository.save(chapter);

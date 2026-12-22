@@ -2,19 +2,20 @@
 
 ## Project conventions
 
-- This is an ESM TypeScript project using NodeNext. Use `.ts` extensions for relative imports; `rewriteRelativeImportExtensions` rewrites them for the emitted JavaScript.
+- This is a Bun 1.5 ESM TypeScript project. Bun runs `.ts` files directly; use extensionless relative imports with TypeScript's `bundler` module resolution.
+- Prefer Bun APIs for runtime-specific features: `Bun.file`/`Bun.write` for file contents, `bun:sqlite` for SQLite, and `bun:test` for tests. Node compatibility modules are fine when Bun has no matching API, such as path handling and directory creation.
 - Keep storage-independent chapter models and ports in `src/core/`. Core use cases must depend on ports, not adapters.
 - Keep external integrations in `src/adapters/`: source adapters implement `ChapterSource`, and persistence adapters implement `ChapterRepository`.
 - Keep command-line parsing and prompts in `src/cli.ts` and input normalization in `src/cli-options.ts`.
 - Preserve the versioned chapter data contract in `src/core/models/chapter.ts` unless a change explicitly requires a data format migration.
-- Keep generated output (`dist/`, `data/`) and installed dependencies (`node_modules/`) out of source changes.
+- Keep generated runtime data (`data/`) and installed dependencies (`node_modules/`) out of source changes. The CLI runs from `src/` and does not require a `dist/` build.
 
 ## Tests and validation
 
-- Follow TDD for behavior changes: add or update focused Vitest coverage before implementing the behavior.
+- Follow TDD for behavior changes: add or update focused `bun:test` coverage before implementing the behavior.
 - Unit tests must not require network access. Mock `fetch` for HTTP behavior and use temporary directories for filesystem behavior.
 - Add integration coverage when a change affects the flow across fetch, extraction, and persistence; avoid duplicating unit assertions.
-- Before completing a code change, run `npm run typecheck`, `npm test`, and `npm run build` when the environment permits.
+- Before completing a code change, run `bun check`, `bun lint`, `bun fmt --check`, and `bun test` when the environment permits.
 - Do not update snapshots or fixtures to hide a regression; explain and test the behavior change instead.
 
 ## CLI behavior

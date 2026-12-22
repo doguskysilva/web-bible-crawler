@@ -6,13 +6,13 @@ The original legacy code is preserved in the [`archive/codex-vetus`](https://git
 
 ## Requirements
 
-- Node.js 22.13 or newer (the project uses Node's built-in SQLite module).
+- Bun 1.5 or newer.
 - Internet access to fetch a chapter.
 
 ## Install
 
 ```bash
-npm ci
+bun install
 ```
 
 ## Fetch a chapter
@@ -20,13 +20,13 @@ npm ci
 In an interactive terminal, run the command without options and follow the prompts:
 
 ```bash
-npm run crawl -- crawl chapter
+bun run crawl -- crawl chapter
 ```
 
 For scripts and automation, provide the chapter URL and translation and book metadata as options. The chapter number is read from the final numeric segment of the URL. File storage is the default.
 
 ```bash
-npm run crawl -- \
+bun run crawl -- \
   crawl chapter \
   --url https://www.bibliaonline.com.br/acf/lv/1 \
   --translation acf \
@@ -37,7 +37,7 @@ npm run crawl -- \
   --storage file
 ```
 
-By default, the result is saved to `data/acf/leviticus/001.json`. Use `--output <directory>` to choose another file destination. To store it in SQLite, pass `--storage sqlite`; the default database is `data/bible.sqlite`. Use `--database <file>` to choose another SQLite database. In an interactive terminal, the CLI asks which storage backend to use. Use `--no-interactive` to prevent prompts in scripts and automated environments. Run `npm run crawl -- --help` or `npm run crawl -- crawl --help` to see the available options. The npm script compiles TypeScript to `dist/` before starting the CLI.
+By default, the result is saved to `data/acf/leviticus/001.json`. Use `--output <directory>` to choose another file destination. To store it in SQLite, pass `--storage sqlite`; the default database is `data/bible.sqlite`. Use `--database <file>` to choose another SQLite database. In an interactive terminal, the CLI asks which storage backend to use. Use `--no-interactive` to prevent prompts in scripts and automated environments. Run `bun run crawl -- --help` or `bun run crawl -- crawl --help` to see the available options. Bun runs the TypeScript CLI directly without generating JavaScript files.
 
 The SQLite adapter stores chapter metadata in `chapters` and verse text in `verses`. Re-running a collection updates that chapter and replaces its verses in one transaction.
 
@@ -60,9 +60,7 @@ Each file contains one chapter and follows this schema:
     "order": 3
   },
   "chapter": 1,
-  "verses": [
-    { "number": 1, "text": "Verse text" }
-  ]
+  "verses": [{ "number": 1, "text": "Verse text" }]
 }
 ```
 
@@ -81,7 +79,6 @@ src/
     storage/            # JSON file and SQLite repository adapters
   cli-options.ts        # validates and normalizes CLI options
   cli.ts                # Commander, Clack prompts, and CLI entry point
-dist/                   # generated JavaScript output
 tests/
   fixtures/              # reduced sample of real page HTML
   integration/           # mocked fetch and temporary output directory
@@ -91,18 +88,19 @@ tests/
 ## Tests and checks
 
 ```bash
-npm test
-npm run typecheck
-npm run build
+bun test
+bun check
+bun lint
+bun fmt --check
 ```
 
-Tests use Vitest. Unit tests do not access the internet. Integration tests mock the HTTP response and verify both file and SQLite persistence in temporary directories.
+Tests use Bun's native test runner. Unit tests do not access the internet. Integration tests mock the HTTP response and verify both file and SQLite persistence in temporary directories.
 
-GitHub Actions runs a clean install, typecheck, tests, and build for pull requests targeting `main` and pushes to `main`.
+GitHub Actions runs Bun's type checker, test runner, and linter for pull requests targeting `main` and pushes to `main`.
 
 ## Limitations
 
 - Bíblia Online may change its HTML, which can require updates to the extractor and fixture.
 - The crawler fetches one chapter per run. To fetch a whole book, invoke it once per chapter.
-- Node's built-in SQLite API is still marked experimental in the Node 22 line.
+- SQLite persistence uses Bun's native `bun:sqlite` API.
 - The generated `data/` directory, including the default SQLite database, is ignored by Git.
